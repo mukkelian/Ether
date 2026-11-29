@@ -28,15 +28,16 @@
 	character(len=3) :: atom(2), atom1, atom2, ab, out
 	logical :: file_present
 
+	J_exchange_present = .False.
 	if(root) write(6, *) "==> Readin J values'"
 	inquire(file='j_exchange', exist=file_present)
 	if(.not.file_present) then
 	if (root) then
 		call terminate("Required file 'j_exchange' is not present")
 	end if
-		stop
+	stop
 	end if
-
+	J_exchange_present = .True.
 	open(2, file='j_exchange', status='old', action='read')
 	read(2, *) no_of_nbd					! no. of diff. bond length w.r.t. any central ion
 	if(allocated(nbd_dis)) deallocate(nbd_dis)
@@ -97,7 +98,7 @@
 	close(2)
 
 	if (root) then
-	
+
 		write(6, *) ''
 		write(6, *) '    Note: Kindly check the above listed J values'
 		write(6, *) '    ````` from j_exchange file before proceeding further!'

@@ -87,6 +87,7 @@
 	if(TB2J) call get_vector_direction
 
 	call allocate_observables
+	if (root) call write_all_inputs
 
 	! For initiating Ground Spin State (GSS) file
 	if (root) call write_gss(0)
