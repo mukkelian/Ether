@@ -58,6 +58,7 @@ $in.ether$ file contains the necessary input information based on which `ETHER` 
 | OVRR | Over relaxation method applied after each ovrr_MCS steps <br> *(logic, over_para, ovrr_MCS)* | `.FALSE.` 0 0 |
 | SEED | Seed for random number generation | 1992 |
 | NBDFC | Neighbourhood finding criteria | 10⁻⁵ |
+| NBDC | Neighbourhood capacity of an ion. <br> _NBDC_ defines the maximum numbers of neighbours around any magnetic ions| 20 |
 | PT |  Parallel Tempering <br> (logic, exchange_interval) | `.FALSE.` 11 |
 | CB | Choice of STG lists in Checkerboard fashion. <br> Type: logical | `.FALSE.` |
 | Random_Algo | Choice of Random number generator algorithms. <br> (Random_Algo = mt19937/xoshiro256) | mt19937 |
@@ -100,7 +101,7 @@ $$
 
 ## Newly added Utility
 
-Other utility program can be found within [_Ether's utiliy folder_](utility/)
+Other utility program can be found within [_Ether's utility folder_](utility/)
  
 ### Adaptive Mesh
 
