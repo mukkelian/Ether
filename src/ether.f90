@@ -30,7 +30,7 @@
 	integer :: n_seed, stepi, ei, ej, el, max_temp_count, swap_count
 	integer :: comm_ei, color, dim1(2), dim2(2)
 	
-	logical :: file_found
+	logical :: found
 	
 	character(len=10) :: Date, Month
 
@@ -44,7 +44,7 @@
 
 	! initialize the random number with seed = 1992
 	seed = 1992
-    
+
 	call date_and_time(VALUES=start)
 
 	root = .FALSE.
@@ -67,7 +67,7 @@
 		x, y, z, ions, species, rank)
 	call generate_supercell
 	call get_temperature
-	deallocate (x, y, z)
+
 	if(ssp.and..not.ISING) call get_spiral_state(0.0_dp, 'ions_for_spiral')
 
 	if (TB2J) then
@@ -81,9 +81,19 @@
 	call get_sia_values
 	call parameters
 	if (root) call write_fetched_lattice_network
-	call getting_nbd
-	if (root) call write_nbd
 
+	call nbd_state('r', found)
+	call MPI_Allreduce(MPI_IN_PLACE, found, 1, MPI_LOGICAL, MPI_LAND, MPI_COMM_WORLD, ierr)
+	if(.not.found) then
+		if(root) write(6, *) '==> Reading old neighbourhood information failed, &
+				starting from scratch now'
+		call getting_nbd
+		if(root) call nbd_state('w', found)
+		call MPI_Barrier(MPI_COMM_WORLD, ierr)
+	end if
+	deallocate (x, y, z)
+
+	if (root) call write_nbd
 	if(TB2J) call get_vector_direction
 
 	call allocate_observables
@@ -104,7 +114,7 @@
 		end do
 		total_temperatures(ei) = el 
 	end do
-    
+
 	! Number of observable (like: temp., energy, Cv, Mag., Chi,..., etc.)
 	total_observables = 20
 
@@ -181,13 +191,13 @@
 		call get_tot_energy(total_energy)
 
 		! For getting the status of MCS simulations.
-			inquire(file='STATUS', exist=file_found)
-			if (file_found) call get_status(rank, stepi, repeati, temp)
+			inquire(file='STATUS', exist=found)
+			if (found) call get_status(rank, stepi, repeati, temp)
 
 		! Wait for other MPIs to complete
 		call MPI_Barrier(comm_ei, ierr)
 
-		if (file_found.and.root) call system('rm -f STATUS')
+		if (found.and.root) call system('rm -f STATUS')
 
 		! Monte Carlo with Parallel Tempering (PT) algo
 		PT: if(PTalgo) then

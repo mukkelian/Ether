@@ -98,7 +98,7 @@
 
 	if (rank.eq.0.and.lattice_per_unit_cell.eq.0) then
 		call terminate("Selected ions from 'in.ether' are not present in 'structure.vasp' file")
-        end if
+	end if
 	
 	! EXPANDING INTO SUPERCELL
 	allocate(ion(0:total_info, product(sc)*lattice_per_unit_cell))
@@ -155,8 +155,11 @@
 		write(6,*) ''
 		if (ovrr.and.XYZ.and..not.Zeeman.and..not.SIA) &
                         write(6, "(' ==> Total number of OVRR steps: ',I6)") ovrr_steps
-		if (ovrr.and.XYZ.and..not.Zeeman.and..not.SIA) &
-                        write(6, "('     MCS steps after which OVRR will be performed: ',I4)") ovrr_MCS
+		if (ovrr.and.XYZ.and..not.Zeeman.and..not.SIA) then
+			write(6,*) ''
+			write(6, "('	MCS steps after which OVRR will be performed: ',I4)") ovrr_MCS
+			write(6,*) ''
+		end if
 	end if
 	end subroutine generate_supercell
 

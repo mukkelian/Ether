@@ -141,7 +141,7 @@
         case("spiral_capacity")
 		read(value, *) spiral_capacity
         ! nbd Capacity
-        case("nbd_capacity")
+        case("nbdc")
 		    read(value, *) nbd_capacity
 		case("scaled")
 		    read(value, *) scaled
