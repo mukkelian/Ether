@@ -105,6 +105,9 @@ Other utility program can be found within [_Ether's utility folder_](utility/)
  
 ### Adaptive Mesh
 
+**Location:** [Adaptive Mesh](utility/Adaptive_mesh/)
+**Purpose:** Generates adaptive mesh on top of old graph with-in fix user-defined points. 
+
 A uniform temperature grid wastes many Monte Carlo runs in regions where the curve such as specific heat barely changes, while the region around the transition, where the interesting physics is, gets too few points. The [Adaptive Mesh](utility/Adaptive_mesh/)
 tool solves this. It takes the result of a first (coarse) simulation, fits a smooth curve through it using the error bars, and places new temperature points close together where the curve changes quickly (near the peak) and far apart where it is flat. In the example below, the original run used 46 temperatures with a uniform step of 2 K. The adaptive grid needs only 20 temperatures, about 57% fewer simulations, yet it puts 7 points between 99 and 106 K, where the uniform grid had only 4. The same Monte Carlo simulation can therefore be run on fewer points, which saves computation time, while the finer spacing near the peak gives a clearer picture of the transition.
 <p align="center">
@@ -112,3 +115,22 @@ tool solves this. It takes the result of a first (coarse) simulation, fits a smo
   <br>
   <em>Figure 1. Specific heat from Monte Carlo on the original uniform grid (46 points, grey) and on the adaptive grid (20 points, blue). The adaptive points are concentrated near the peak and spread out in the flat regions.</em>
 </p>
+
+### Plot
+
+**Location:** [`utility/Plot`](utility/Plot)
+**Purpose:** Make publication-ready figures from Ether results (or any column-based data file) without writing plotting scripts.
+**How to run:** Open `utility/Plot/Plot.html` in a web browser (Chrome or Edge recommended). No installation or internet connection is needed.
+
+**Main features**
+- Multi-panel figures with up to 26 graphs (e.g. 2×3), labelled (a)–(z) automatically.
+- Reads `.dat`, `.txt`, `.csv` and similar files; you choose the X, Y and error-bar columns by number.
+- Several curves per graph, each with its own line type, point type, line width, colour and legend name.
+- Axis labels in plain text or LaTeX, with bold and italic options; font, tick and legend controls.
+- Figure size in cm and font size in pt, so figures print at true journal size.
+- Export as PNG, JPEG, PDF or SVG at any resolution.
+- Session files save all settings and data, so a figure can be reopened and edited later.
+
+See the [Plot README](utility/Plot/README.md) for step-by-step instructions.
+
+<p align="center"><img src="utility/Plot/figure.png" alt="Example figure made with Plot" width="80%"></p>
