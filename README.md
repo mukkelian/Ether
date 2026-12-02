@@ -105,7 +105,7 @@ Other utility program can be found within [_Ether's utility folder_](utility/)
  
 ### Adaptive Mesh
 
-**Location:** [Adaptive Mesh](utility/Adaptive_mesh/)
+**Location:** [Adaptive Mesh](utility/Adaptive_mesh/)\
 **Purpose:** Generates adaptive mesh on top of old graph with-in fix user-defined points. 
 
 A uniform temperature grid wastes many Monte Carlo runs in regions where the curve such as specific heat barely changes, while the region around the transition, where the interesting physics is, gets too few points. The [Adaptive Mesh](utility/Adaptive_mesh/)
@@ -118,8 +118,8 @@ tool solves this. It takes the result of a first (coarse) simulation, fits a smo
 
 ### Plot
 
-**Location:** [`utility/Plot`](utility/Plot)
-**Purpose:** Make publication-ready figures from Ether results (or any column-based data file) without writing plotting scripts.
+**Location:** [`utility/Plot`](utility/Plot)\
+**Purpose:** Make publication-ready figures from Ether results (or any column-based data file) without writing plotting scripts.\
 **How to run:** Open `utility/Plot/Plot.html` in a web browser (Chrome or Edge recommended). No installation or internet connection is needed.
 
 **Main features**
