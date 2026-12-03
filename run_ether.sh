@@ -3,7 +3,7 @@ loc="$PWD/ether"
 mpirun="setsid nohup mpirun -np"
 out="out"
 
-number_of_processor=8i		# MPI (mpirun)
+number_of_processor=8		# MPI (mpirun)
 export OMP_NUM_THREADS=2	# OpenMP (threads)
 export OMP_STACKSIZE=512M
 
