@@ -38,6 +38,7 @@ The controls are on the left. Your figure is drawn on the right and updates as y
 - Read data from `.dat`, `.txt`, `.csv`, `.tsv`, `.xy` and `.out` files.
 - Plot any column against any other column, with **error bars** if you want them.
 - Put **several curves** in one graph, each with its own legend name.
+- Add **reference lines** (vertical or horizontal) at any x or y position, with their own line type, colour and label.
 - Change the **line type, point type, line width, point size and colour** of each curve.
 - Write axis labels in plain text or **LaTeX**, with **bold** and *italic* options.
 - Place each graph's **legend** exactly, with x and y values from 0 to 1.
@@ -68,7 +69,7 @@ Both versions have the same features. **Chrome or Edge** is recommended, because
 3. **Graphs:** click a graph button, for example **(a)**. Choose the file and the X and Y columns.
 4. **Style:** type your axis labels. Change the font, ticks and line style if you want.
 5. **Export:** choose the format and resolution, then click **Export figure**.
-6. **Save:** click **Save session**, choose a folder, type a file name and click **Save**.
+6. **Save:** click **Save session** (top of the left panel), choose a folder, type a file name and click **Save**.
 
 The sections below explain each step in more detail.
 
@@ -147,7 +148,9 @@ In section **3 · Panels** there is one button for each graph, (a), (b), (c) …
 | **X step / Y step** | Distance between major ticks, for example `50`. Leave empty for automatic. |
 | **log x / log y** | Logarithmic scale. |
 | **Legend** | Shows a legend for curves that have a legend name. |
-| **Style → all** | Copies this graph's label sizes, bold/italic and legend settings (including legend x and y) to **all** graphs. |
+| **X offset / Y offset** | Added to every point of **every curve in this graph**: x + X offset, y + Y offset. Positive values move the curves right or up. For example, an X offset of −5.3 turns absolute energies into *E* − *E*<sub>F</sub> when *E*<sub>F</sub> = 5.3 eV. |
+| **Reference lines** | Straight lines at a fixed x or y (see 6.5). |
+| **Style → all** | Copies this graph's label sizes, bold/italic and legend settings (including legend x and y) to **all** graphs. Offsets and reference lines are not copied. |
 
 ### 6.3 Placing the legend exactly
 
@@ -181,12 +184,34 @@ Each curve in a graph is called a **series**.
 | **Draw** | Line + points, line only, or points only. |
 | **hollow** | Empty (open) points instead of filled ones. |
 | **Colour** | Colour of the line, points and error bars. |
-| **X scale / Y scale / Y offset** | Change the data before plotting: new y = y × scale + offset. Useful to change units or to move curves apart. |
+| **X scale / Y scale** | Multiply this curve's x or y values before plotting, for example to change units. The **offset** is set for the whole graph (see 6.2). |
 | **show** | Hides the curve without deleting it. |
 | **Duplicate** | Makes a copy of this curve. |
 | **✕** | Deletes this curve. |
 
 To add another curve to the same graph, click **+ Add series** below the curve boxes. **Reset panel** (next to it) clears all settings of the selected graph.
+
+### 6.5 Reference lines (straight lines at a fixed x or y)
+
+A reference line is a straight line across a graph, for example a vertical line at a transition temperature, or a horizontal line at zero or at the Fermi level. Each graph has its own reference lines.
+
+1. Select the graph with its button, for example **(a)**.
+2. In the graph's axes box, under **Reference lines**, click **+ Vertical** or **+ Horizontal**.
+3. Set the line:
+
+| Setting | What it does |
+|---|---|
+| **Direction** | **Vertical** (a line at x = position) or **Horizontal** (a line at y = position). |
+| **Position** | The x value (vertical line) or y value (horizontal line), in the units of the axis. |
+| **Line type** | Solid, dashed, dotted, dash-dot, long dash, long dash-dot. |
+| **Width (pt)** | Thickness of the line. |
+| **Colour** | Colour of the line and its label. |
+| **Label** | Optional text next to the line, for example `$T_c$` or `$E_F$`. LaTeX works here too. A vertical line's label is at the top; a horizontal line's label is at the right end. |
+| **show** | Hides the line without deleting it. |
+| **behind data** | Draws the line behind the curves (ticked) or on top of them. |
+| **Delete line** | Removes the line. |
+
+You can add as many reference lines as you like. They also work on log-scale axes, and they appear in all exports.
 
 ---
 
@@ -219,8 +244,7 @@ Open section **4 · Global style**. These settings apply to **all** graphs.
 | **Format** | **PNG** (most uses), **JPEG** (smaller file), **PDF (vector)** (sharp at any zoom, good for LaTeX papers), **PDF (raster)** (PDF with a high-resolution picture), **SVG** (for editing in Inkscape or Illustrator). |
 | **Resolution (dpi)** | **300** is the usual minimum for journals; **600** is very sharp. |
 | **Export figure** | Saves the figure to your **Downloads** folder, using the **File name** box. |
-| **Save session (.json)** | Saves all your work. Opens a Save window (see section 9). |
-| **Load session** | Opens a saved session file. |
+| **Save session (.json)** | Saves all your work. Opens a Save window (see section 9). The same button is also at the top of the left panel. |
 
 > **Note about vector PDF:** vector PDF can only use the fonts **Times, Helvetica and Courier**.
 > For other fonts, choose **PNG at 600 dpi** or **PDF (raster)**.
@@ -236,7 +260,7 @@ A **session** file stores **all settings and all loaded data**, so you can open 
 
 It works like **Load session** (and like **Choose Files** for data), but in the other direction:
 
-1. In section **5 · Export and session**, click **Save session (.json)**.
+1. Click **Save session**. It is at the top of the left panel, below **+ New session**, and also in section **5 · Export and session**.
 2. Your computer's **Save** window opens, the same kind of window as when you open a file.
 3. **Go to the folder** where you want to keep the session.
 4. **Type a file name**, for example `Fig3_magnetisation_U4`, and click **Save**.
@@ -265,7 +289,23 @@ The box shows the message "The file will be saved in the download folder set in 
 
 ### How to load
 
-Click **Load session** and choose a saved `.json` file. Everything comes back exactly as it was, including the #numbers.
+Click **Load session** at the top of the left panel (below **+ New session**) and choose a saved `.json` file. Everything comes back exactly as it was, including the #numbers.
+
+### How to start a new, empty session
+
+When you open Plot, it automatically shows your **last work**. This working copy is kept by your browser; it is **not** your saved session file.
+
+To start from scratch:
+
+1. Click the blue **+ New session** button at the top of the left panel, just below the title.
+2. A small box asks what to do:
+   - **Start new**: clears all data, graphs and settings, and goes back to an empty 2×2 figure.
+   - **Save first**: saves the current work as a session file first (see *How to save*). Then click **New** again.
+   - **Cancel**: nothing changes.
+
+Starting a new session **never changes your saved session files**. You can open them again any time with **Load session**.
+
+> Changing or removing data in Plot does not change a saved `.json` file either. A session file only changes when you save over it.
 
 ### How to see which session is open
 
@@ -306,7 +346,7 @@ Put maths between **dollar signs** `$ … $`. Text outside the dollars stays nor
 - Use **Preset → Double column 17.8 cm** for a full-width figure in most journals.
 - If a label is cut off at the edge, increase the **Margin** (L, R, T or B).
 - If tick numbers look crowded, lower **Major ticks** or set **X step / Y step**.
-- To separate curves that overlap, use **Y offset**.
+- To shift all curves of a graph, use the graph's **X offset / Y offset**.
 - Use **Duplicate** to quickly add a similar curve from another column or file.
 - **Fit to window** (top right) zooms the preview to your screen. Click again for real size (100%).
 
@@ -315,7 +355,9 @@ Put maths between **dollar signs** `$ … $`. Text outside the dollars stays nor
 - The browser does **not** show the folder or full path of a loaded data file. Use the **#numbers** to tell same-name files apart.
 - Choosing the save folder works in **Chrome and Edge** with the offline file `Plot.html`. Other browsers and the online page save to Downloads.
 - Exports can only use fonts that are **installed on your computer**.
-- Very large files (millions of rows) can make the page slow.
+- Curves with more than 1,500 points are drawn with your graphics card in the preview, so the page stays fast with tens of thousands of points. Exported files are still drawn normally and stay sharp (vector PDF and SVG).
+- With very many points, a vector PDF or SVG becomes large (for example about 17 MB for 4 × 10,000 points with markers). For such data use **Line only**, or export as **PNG**.
+- Very large files (millions of rows) can still make the page slow.
 - The maximum is **26 graphs** in one figure, (a) to (z).
 
 **Problems?**
