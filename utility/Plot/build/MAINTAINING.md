@@ -74,5 +74,25 @@ The result is reproducible: an unchanged `Plot_online.html` gives a byte-identic
 ## Changing a library version
 
 The four libraries (MathJax, Plotly, jsPDF, svg2pdf) are the `<script src="…">` lines near
-the end of `Plot_online.html`. Change the version number in the URL there; the next workflow
-run puts the same version into `Plot.html`. Test the online file first.
+the end of `Plot_online.html`. Each has a fingerprint (`integrity="sha384-…"`), so a new
+version needs a new fingerprint:
+
+1. Change the version number in the URL. Keep the address on `https://cdn.jsdelivr.net/npm/`.
+2. Run `python3 utility/Plot/build/build_offline.py --update-sri`. It downloads the new file
+   and writes its fingerprint into `Plot_online.html`.
+3. Open `Plot_online.html` in a browser and test it, then commit and push.
+
+## Safety measures (keep these when changing things)
+
+| Measure | Protects against |
+|---|---|
+| Fingerprints (`integrity="sha384-…"`) on the four library tags | A hacked or corrupted CDN file. Browsers refuse to run a file that does not match, and the build refuses to pack it into `Plot.html`. |
+| Workflow runs only in `mukkelian/Ether`, only on `main` | Copies (forks) of ETHER running it; unfinished test branches being published. |
+| Workflow never runs on pull requests | Changes proposed by others using the token. |
+| Actions pinned to an exact commit (`actions/checkout@<commit> # v5.1.0`) | A third-party action changing silently. To update, replace the commit ID with that of a newer release tag. |
+| Fine-grained token: one repository, Contents only | A leaked token reaching ETHER or your account. |
+| 10-minute time limit on the workflow | A stuck run. |
+| Users' data never leaves their browser | Data leaks: Plot uploads nothing. |
+
+If the token ever leaks: delete it (Settings → Developer settings → Personal access tokens),
+create a new one, and update the `ETHERPLOT_TOKEN` secret.

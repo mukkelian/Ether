@@ -2,15 +2,22 @@
 """
 Build the offline Plot.html from Plot_online.html.
 
-Plot_online.html loads four libraries (MathJax, Plotly, jsPDF, svg2pdf) from public
-CDNs, so it needs internet. This script downloads those same libraries once,
-compresses them, and packs them into a single self-contained Plot.html that works
-without internet. The packed libraries are unpacked in the browser's memory when
-Plot.html is opened; nothing is written to disk.
+Plot_online.html loads four libraries (MathJax, Plotly, jsPDF, svg2pdf) from the
+jsDelivr CDN, so it needs internet. This script downloads those same files once,
+checks each one against the fingerprint (integrity="sha384-...") written in
+Plot_online.html, compresses them, and packs them into one self-contained
+Plot.html that works without internet. The packed libraries are unpacked in the
+browser's memory when Plot.html is opened; nothing is written to disk.
+
+A library that does not match its fingerprint is never packed: the build stops.
+This protects Plot.html against a tampered or corrupted download.
 
 Usage (from anywhere):
-    python3 utility/Plot/build/build_offline.py
-    python3 utility/Plot/build/build_offline.py --libs DIR   # use local copies, no download
+    python3 utility/Plot/build/build_offline.py               # normal build
+    python3 utility/Plot/build/build_offline.py --libs DIR    # use local copies, no download
+    python3 utility/Plot/build/build_offline.py --update-sri  # after YOU change a library
+                                                              # version: write the new
+                                                              # fingerprints into Plot_online.html
 
 Only the Python standard library is needed. The output is reproducible: the same
 input always gives a byte-identical Plot.html, so Git stores only real changes.
@@ -18,6 +25,7 @@ input always gives a byte-identical Plot.html, so Git stores only real changes.
 import argparse
 import base64
 import gzip
+import hashlib
 import pathlib
 import re
 import sys
@@ -28,11 +36,11 @@ PLOT_DIR = HERE.parent
 SRC = PLOT_DIR / "Plot_online.html"
 OUT = PLOT_DIR / "Plot.html"
 
-# Offline Plot.html uses the "full" MathJax build: it contains every TeX extension
-# (e.g. \boldsymbol), so nothing has to be fetched later.
-OFFLINE_SWAP = {"/es5/tex-svg.js": "/es5/tex-svg-full.js"}
-
-SCRIPT_TAG = re.compile(r'<script src="(https://[^"]+)"></script>')
+# A library tag in Plot_online.html. Libraries must come from jsDelivr's npm mirror.
+SCRIPT_TAG = re.compile(
+    r'<script src="(https://cdn\.jsdelivr\.net/npm/[^"]+)" '
+    r'integrity="(sha384-[A-Za-z0-9+/=]+)" crossorigin="anonymous"></script>')
+EXPECTED_LIBS = 4
 
 LOADER = """<script>
 (async()=>{const msg=t=>{const w=document.querySelector('.wait');if(w)w.textContent=t};
@@ -46,11 +54,8 @@ LOADER = """<script>
 </body>"""
 
 
-def offline_url(url):
-    for a, b in OFFLINE_SWAP.items():
-        if url.endswith(a):
-            return url[: -len(a)] + b
-    return url
+def sri(data):
+    return "sha384-" + base64.b64encode(hashlib.sha384(data).digest()).decode()
 
 
 def get_library(url, libdir):
@@ -61,7 +66,7 @@ def get_library(url, libdir):
         if not path.is_file():
             sys.exit(f"ERROR: {name} not found in {libdir}")
         data = path.read_bytes()
-        print(f"  {name:<28} {len(data)/1048576:5.2f} MB  (local)")
+        where = "local"
     else:
         req = urllib.request.Request(url, headers={"User-Agent": "ether-plot-build"})
         try:
@@ -70,23 +75,46 @@ def get_library(url, libdir):
         except Exception as e:  # network error, HTTP error, timeout
             sys.exit(f"ERROR: could not download {url}\n       ({e})\n"
                      "       Check the internet connection, or use --libs DIR with local copies.")
-        print(f"  {name:<28} {len(data)/1048576:5.2f} MB  ({url})")
-    if len(data) < 10_000:
-        sys.exit(f"ERROR: {name} looks too small ({len(data)} bytes); download failed?")
+        where = url
+    print(f"  {name:<24} {len(data)/1048576:5.2f} MB  ({where})")
     return data
+
+
+def library_tags(s):
+    tags = SCRIPT_TAG.findall(s)
+    if len(tags) != EXPECTED_LIBS:
+        sys.exit(f"ERROR: expected {EXPECTED_LIBS} library tags in {SRC.name} of the form\n"
+                 '       <script src="https://cdn.jsdelivr.net/npm/..." integrity="sha384-..." '
+                 'crossorigin="anonymous"></script>\n'
+                 f"       but found {len(tags)}.")
+    return tags
+
+
+def update_sri(libdir=None):
+    """Write the fingerprints of the libraries named in Plot_online.html into it."""
+    s = SRC.read_text(encoding="utf-8")
+    print("Fingerprinting libraries:")
+    for url, old in library_tags(s):
+        new = sri(get_library(url, libdir))
+        s = s.replace(f'src="{url}" integrity="{old}"', f'src="{url}" integrity="{new}"', 1)
+        print(f"    {'unchanged' if new == old else 'UPDATED  '} {new}")
+    SRC.write_text(s, encoding="utf-8")
+    print(f"Wrote {SRC}. Open it in a browser to test before you commit.")
 
 
 def build(libdir=None):
     s = SRC.read_text(encoding="utf-8")
-    urls = SCRIPT_TAG.findall(s)
-    if len(urls) != 4:
-        sys.exit(f"ERROR: expected 4 library <script src> tags in {SRC.name}, found {len(urls)}")
-
-    print("Packing libraries:")
-    for url in urls:
-        packed = base64.b64encode(gzip.compress(get_library(offline_url(url), libdir), 9, mtime=0)).decode()
-        s = s.replace(f'<script src="{url}"></script>',
-                      f'<script type="application/x-gzip-b64" class="zlib">{packed}</script>', 1)
+    print("Packing libraries (each checked against its fingerprint):")
+    for url, expected in library_tags(s):
+        data = get_library(url, libdir)
+        if sri(data) != expected:
+            sys.exit(f"ERROR: {url}\n       does not match its fingerprint in {SRC.name}.\n"
+                     f"       expected {expected}\n       got      {sri(data)}\n"
+                     "       Plot.html was NOT written. If you changed this library's version on\n"
+                     "       purpose, run this script with --update-sri first.")
+        packed = base64.b64encode(gzip.compress(data, 9, mtime=0)).decode()
+        tag = f'<script src="{url}" integrity="{expected}" crossorigin="anonymous"></script>'
+        s = s.replace(tag, f'<script type="application/x-gzip-b64" class="zlib">{packed}</script>', 1)
 
     # The app's own script must run after the libraries are unpacked.
     i = s.rfind("<script>\n{")
@@ -110,4 +138,7 @@ def build(libdir=None):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--libs", metavar="DIR", help="folder with local copies of the libraries (no download)")
-    build(ap.parse_args().libs)
+    ap.add_argument("--update-sri", action="store_true",
+                    help="write the libraries' current fingerprints into Plot_online.html, then stop")
+    a = ap.parse_args()
+    update_sri(a.libs) if a.update_sri else build(a.libs)

@@ -9,15 +9,25 @@
 # One-time setup: a secret named ETHERPLOT_TOKEN in this repository
 # (Settings -> Secrets and variables -> Actions) with write access to the
 # website repository. See utility/Plot/build/MAINTAINING.md.
+#
+# Safety:
+#   - Runs only in mukkelian/Ether on the main branch: copies (forks) of ETHER and
+#     test branches never build or publish. Copies never receive the token anyway.
+#   - Never runs on pull requests, so changes proposed by others cannot use the token.
+#   - The build stops if any downloaded library does not match the fingerprint
+#     (integrity="sha384-...") recorded in Plot_online.html.
+#   - Third-party actions are pinned to an exact commit, so they cannot change silently.
+#   - The token can only write the website repository's files (fine-grained token).
 
 name: Plot - build offline file and update website
 
 on:
   push:
+    branches: [main]
     paths:
       - "utility/Plot/Plot_online.html"
       - "utility/Plot/build/build_offline.py"
-  workflow_dispatch: # also allows a manual run: Actions tab -> this workflow -> Run workflow
+  workflow_dispatch: # manual run: Actions tab -> this workflow -> Run workflow
 
 permissions:
   contents: write # needed to commit the rebuilt Plot.html to ETHER
@@ -31,12 +41,14 @@ env:
 
 jobs:
   sync:
+    if: github.repository == 'mukkelian/Ether' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out ETHER
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - name: Build offline Plot.html
+      - name: Build offline Plot.html (libraries checked against their fingerprints)
         run: python3 utility/Plot/build/build_offline.py
 
       - name: Commit Plot.html to ETHER (only if it changed)
@@ -52,7 +64,7 @@ jobs:
           fi
 
       - name: Check out the website repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           repository: ${{ env.WEBSITE_REPO }}
           token: ${{ secrets.ETHERPLOT_TOKEN }}
