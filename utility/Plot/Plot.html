@@ -298,6 +298,47 @@ function addFile(name,text,meta={},quiet){
 const isDup=f=>Object.values(files).some(g=>g!==f&&g.name===f.name);
 const fTag=f=>f.name+(isDup(f)?' #'+f.dup:'');
 /* ---------- labels ---------- */
+/* Legend names: simple LaTeX is turned into plain formatted text (sub/superscripts, Greek, symbols).
+   Plotly mis-measures MathJax inside legends in Firefox and cuts the legend off; plain text is measured
+   correctly in every browser. Anything this converter does not know falls back to MathJax. */
+const TEXG={alpha:'α',beta:'β',gamma:'γ',delta:'δ',epsilon:'ϵ',varepsilon:'ε',zeta:'ζ',eta:'η',theta:'θ',vartheta:'ϑ',iota:'ι',kappa:'κ',lambda:'λ',mu:'μ',nu:'ν',xi:'ξ',pi:'π',varpi:'ϖ',rho:'ρ',varrho:'ϱ',sigma:'σ',varsigma:'ς',tau:'τ',upsilon:'υ',phi:'ϕ',varphi:'φ',chi:'χ',psi:'ψ',omega:'ω'};
+const TEXGU={Gamma:'Γ',Delta:'Δ',Theta:'Θ',Lambda:'Λ',Xi:'Ξ',Pi:'Π',Sigma:'Σ',Upsilon:'Υ',Phi:'Φ',Psi:'Ψ',Omega:'Ω'};
+const TEXS={uparrow:'↑',downarrow:'↓',leftarrow:'←',rightarrow:'→',to:'→',leftrightarrow:'↔',Uparrow:'⇑',Downarrow:'⇓',Rightarrow:'⇒',pm:'±',mp:'∓',times:'×',cdot:'·',div:'÷',circ:'∘',degree:'°',infty:'∞',partial:'∂',nabla:'∇',hbar:'ℏ',ell:'ℓ',AA:'Å',angstrom:'Å',approx:'≈',sim:'∼',simeq:'≃',neq:'≠',ne:'≠',leq:'≤',le:'≤',geq:'≥',ge:'≥',propto:'∝',parallel:'∥',perp:'⊥',langle:'⟨',rangle:'⟩',prime:'′',dagger:'†',ast:'∗',star:'⋆',bullet:'•',ldots:'…',dots:'…',cdots:'⋯',sum:'∑',int:'∫',sqrt:'√'};
+const TEXSP={',':' ',';':' ',':':' ','!':'',' ':' ',quad:'  ',qquad:'    '};
+function texToPlain(m){ // returns plain-text markup, or null when MathJax is needed
+  let i=0;const n=m.length,escc=c=>c==='&'?'&amp;':c==='<'?'&lt;':c==='>'?'&gt;':c;
+  function arg(){while(m[i]===' ')i++;if(i>=n)return null;
+    if(m[i]==='{'){i++;const r=seq('}');if(r===null||m[i]!=='}')return null;i++;return r}
+    if(m[i]==='\\'){const r=cmd();return r}
+    const c=m[i++];return /[A-Za-z]/.test(c)?'<i>'+c+'</i>':escc(c)}
+  function cmd(){i++;let w='';if(/[A-Za-z]/.test(m[i]||'')){while(/[A-Za-z]/.test(m[i]||''))w+=m[i++]}else w=m[i++]||'';
+    if(TEXG[w])return '<i>'+TEXG[w]+'</i>';if(TEXGU[w])return TEXGU[w];if(TEXS[w])return TEXS[w];
+    if(w in TEXSP)return TEXSP[w];if('{}%&_#$'.includes(w))return escc(w);
+    if(['mathrm','text','textrm','rm','mathrm','operatorname','mbox'].includes(w)){const s0=i;while(m[i]===' ')i++;
+      if(m[i]!=='{')return null;let d=0,j=i;for(;j<n;j++){if(m[j]==='{')d++;else if(m[j]==='}'&&--d===0)break}
+      if(j>=n)return null;const raw=m.slice(i+1,j);i=j+1;return raw.replace(/[&<>]/g,escc)}
+    if(['mathbf','boldsymbol','bf','textbf'].includes(w)){const a=arg();return a===null?null:'<b>'+a+'</b>'}
+    if(['mathit','textit','it'].includes(w)){const a=arg();return a===null?null:'<i>'+a.replace(/<\/?i>/g,'')+'</i>'}
+    return null}
+  function seq(end){let o='';
+    while(i<n&&m[i]!==end){const c=m[i];
+      if(c==='\\'){const r=cmd();if(r===null)return null;o+=r}
+      else if(c==='_'||c==='^'){i++;const a=arg();if(a===null)return null;o+=c==='_'?'<sub>'+a+'</sub>':'<sup>'+a+'</sup>'}
+      else if(c==='{'){i++;const r=seq('}');if(r===null||m[i]!=='}')return null;i++;o+=r}
+      else if(c==='}')return null
+      else if(/[A-Za-z]/.test(c)){let w='';while(/[A-Za-z]/.test(m[i]||''))w+=m[i++];o+='<i>'+w+'</i>'}
+      else if(c===' '){i++}
+      else if(c==='-'){i++;o+=o?' − ':'−'}
+      else if('+=<>'.includes(c)){i++;o+=' '+escc(c)+' '}
+      else if(c==="'"){i++;o+='′'}
+      else{i++;o+=escc(c)}}
+    return o}
+  const r=seq(undefined);return r===null||i<n?null:r.replace(/<\/i><i>/g,'')}
+function legendLabel(t){t=String(t??'');
+  const cnt=(t.split('$').length-1);if(!t.includes('$')||cnt%2)return fmtLabel(t,false,false);
+  const parts=t.split('$');let out='';
+  for(let k=0;k<parts.length;k++){if(k%2){const r=texToPlain(parts[k]);if(r===null)return fmtLabel(t,false,false);out+=r}else out+=parts[k]}
+  return out}
 function fmtLabel(t,b,it){
   t=String(t??'');if(!t.trim())return '';
   if(t.includes('$')&&(t.split('$').length-1)%2===0){
@@ -341,7 +382,7 @@ function axis(pn,ax,ext,lenPx,showTitle,showTicks){
 
 /* ---------- build figure ---------- */
 const GL_MIN=1500;let lastPts=0,svT=null;
-function build(forExport){
+function build(forExport,mathLegend){
   fitPanels();
   const W=Math.round(cm2px(G.wcm)),H=Math.round(cm2px(G.hcm)),R=G.rows,C=G.cols,n=R*C;
   const pw=(1-(C-1)*G.hgap)/C,ph=(1-(R-1)*G.vgap)/R;
@@ -366,7 +407,7 @@ function build(forExport){
         if(!(pn.ylog&&yv<=0)){ext.y[0]=Math.min(ext.y[0],yv-e);ext.y[1]=Math.max(ext.y[1],yv+e)}}
       const name=s.name||`${f.names[s.y-1]||'col '+s.y}`;
       pts+=X.length;
-      const t={type:(!forExport&&X.length>GL_MIN)?'scattergl':'scatter',x:X,y:Y,mode:s.mode,name:fmtLabel(name,false,false),xaxis:'x'+k,yaxis:'y'+k,
+      const t={type:(!forExport&&X.length>GL_MIN)?'scattergl':'scatter',x:X,y:Y,mode:s.mode,name:mathLegend?fmtLabel(name,false,false):legendLabel(name),xaxis:'x'+k,yaxis:'y'+k,
         line:{color:s.color,width:s.lw*PT,dash:s.dash},
         marker:{symbol:s.sym+(s.open?'-open':''),size:s.ms,color:s.color,line:{color:s.color,width:Math.max(1,s.lw*PT*0.7)}},
         showlegend:pn.leg&&!!s.name,legend:lg,hovertemplate:'%{x}, %{y}<extra>'+esc(name)+'<br>'+esc(fTag(f))+'</extra>'};
@@ -595,13 +636,14 @@ function sdSave(){const nm=$('#sdname').value.trim(),c=cleanName(nm);
   $('#sdlg').hidden=true;G.sname=c;G.ssaved=new Date().toISOString();showSess();save();saveFile(c+'.json',sessionText(G.sname),'application/json').then(()=>{if(/^Saved /.test($('#status').textContent))status('Saved '+c+'.json — see your browser\'s download list')})}
 const dataURLtoBlob=u=>{const [h,b]=u.split(',');const bin=atob(b);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.match(/:(.*?);/)[1]})};
 function fixForPdf(svg){
+  svg.querySelectorAll('.scrollbox[clip-path]').forEach(g=>g.removeAttribute('clip-path')); // legends: never cut off text
   svg.querySelectorAll('svg svg').forEach(m=>{const vb=(m.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number),h=parseFloat(m.getAttribute('height'));
     if(/ex$/.test(m.getAttribute('width')||'')&&vb.length===4&&h>0)m.setAttribute('width',(h*vb[2]/vb[3]).toFixed(2));m.removeAttribute('style')});
   svg.querySelectorAll('text,tspan').forEach(t=>{for(const n of t.childNodes)if(n.nodeType===3)n.nodeValue=n.nodeValue.replace(/\u2212/g,'-')});
 }
 async function doExport(){
   if(!ready)return;
-  const fig=build(true),{W,H}=fig,sc=G.dpi/96,name=(G.ename||'figure').replace(/[\\/:*?"<>|]+/g,'_'),fmt=G.efmt;
+  const fmt=G.efmt,fig=build(true,fmt==='pdf'),{W,H}=fig,sc=G.dpi/96,name=(G.ename||'figure').replace(/[\\/:*?"<>|]+/g,'_');
   status('Rendering '+Math.round(W*sc)+' × '+Math.round(H*sc)+' px…');
   const ex=document.createElement('div');ex.style.cssText=`position:fixed;left:-99999px;top:0;width:${W}px;height:${H}px`;document.body.appendChild(ex);
   try{await Plotly.newPlot(ex,fig.data,fig.layout,{staticPlot:true});
