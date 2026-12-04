@@ -337,6 +337,8 @@ Put maths between **dollar signs** `$ … $`. Text outside the dollars stays nor
 - **Without dollar signs**, the label is plain text. You can still use `x<sup>2</sup>` for a superscript and `x<sub>i</sub>` for a subscript.
 - The **B** and **I** buttons also work with LaTeX labels.
 - **Legend names** and **reference-line labels** can use LaTeX too.
+- In **legend names**, simple LaTeX (subscripts, superscripts, Greek letters, arrows and common symbols such as `\pm`, `\times`, `\mathrm{…}`) is drawn as normal text in the figure's font. This keeps legends the right size in every browser; Firefox otherwise cuts LaTeX legend entries short. Anything more complex (for example `\frac`) is drawn with full LaTeX as before.
+- As in LaTeX, letters inside `$…$` are italic. For element names write them upright: `$\mathrm{Ti}_{3d}$` or `Ti$_{3d}$` gives Ti<sub>3d</sub>.
 - LaTeX parts are drawn at the same size as plain text, so labels and legends that mix both look even.
 - Dollar signs must come in pairs. A text with a single `$` (for example `price $5`) is shown as plain text.
 
