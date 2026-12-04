@@ -1,0 +1,73 @@
+# Keeps the two Plot versions in sync.
+#
+# You edit only:  utility/Plot/Plot_online.html
+# This workflow then:
+#   1. rebuilds the offline file utility/Plot/Plot.html and commits it to ETHER;
+#   2. copies Plot_online.html to the website repository as index.html
+#      (https://etherplot.github.io updates a few minutes later).
+#
+# One-time setup: a secret named ETHERPLOT_TOKEN in this repository
+# (Settings -> Secrets and variables -> Actions) with write access to the
+# website repository. See utility/Plot/build/MAINTAINING.md.
+
+name: Plot - build offline file and update website
+
+on:
+  push:
+    paths:
+      - "utility/Plot/Plot_online.html"
+      - "utility/Plot/build/build_offline.py"
+  workflow_dispatch: # also allows a manual run: Actions tab -> this workflow -> Run workflow
+
+permissions:
+  contents: write # needed to commit the rebuilt Plot.html to ETHER
+
+concurrency:
+  group: plot-sync
+  cancel-in-progress: false
+
+env:
+  WEBSITE_REPO: etherplot/etherplot.github.io # change if your website repository has another name
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out ETHER
+        uses: actions/checkout@v4
+
+      - name: Build offline Plot.html
+        run: python3 utility/Plot/build/build_offline.py
+
+      - name: Commit Plot.html to ETHER (only if it changed)
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add utility/Plot/Plot.html
+          if git diff --cached --quiet; then
+            echo "Plot.html is already up to date."
+          else
+            git commit -m "Plot: rebuild offline Plot.html from Plot_online.html"
+            git push
+          fi
+
+      - name: Check out the website repository
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.WEBSITE_REPO }}
+          token: ${{ secrets.ETHERPLOT_TOKEN }}
+          path: website
+
+      - name: Update the website (only if it changed)
+        run: |
+          cp utility/Plot/Plot_online.html website/index.html
+          cd website
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "Website is already up to date."
+          else
+            git commit -m "Update Plot from ETHER (${GITHUB_SHA::7})"
+            git push
+          fi

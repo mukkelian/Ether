@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: precise lab instrument — quiet, exact, nothing decorative
+   IDEA: an instrument rack: steel control panel on the left, the printed figure on the right
+   PICTURE: the live multi-panel figure itself, drawn at true print size on white paper
+   COLOUR and TYPE: steel #d5dbe0 panel, black ink, white paper, alarm red accent; Inter Tight + Inter
+   LAYOUT: fixed 420px control column, figure stage fills the rest; stacks below 900px */
+:root{color-scheme:light dark;
+--bg:light-dark(#c3cad0,#0f1113);--panel:light-dark(#d5dbe0,#16191c);--ink:light-dark(#0b0c0d,#e9ecef);
+--mute:light-dark(#4a535b,#9aa3ab);--line:light-dark(#aab3bb,#2b3137);--field:light-dark(#fff,#0f1215);
+--acc:#e8251a;--card:light-dark(#e3e7eb,#1c2024)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+.app{display:grid;grid-template-columns:420px minmax(0,1fr);height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:16px 16px 60px}
+h1{font:700 22px/1.1 "Inter Tight",Inter,sans-serif;margin:0 0 2px}
+.sub{color:var(--mute);font-size:13px;margin:0 0 14px}
+details{border-top:1px solid var(--line);padding:10px 0}
+summary{font:600 15px "Inter Tight",Inter,sans-serif;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:4px 0}
+summary::after{content:"+";color:var(--mute);font-weight:400}details[open]>summary::after{content:"–"}
+.row{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:8px;margin-top:8px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)}
+input,select,button{font:inherit;color:var(--ink)}
+input[type=text],input[type=number],select{background:var(--field);border:1px solid var(--line);border-radius:4px;height:32px;padding:0 8px;width:100%}
+input[type=color]{width:100%;height:32px;border:1px solid var(--line);border-radius:4px;padding:2px;background:var(--field)}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);min-height:32px}
+.chk input{width:16px;height:16px;accent-color:var(--acc)}
+button{background:var(--field);border:1px solid var(--line);border-radius:4px;height:32px;padding:0 10px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.newbtn{display:block;width:100%;height:46px;margin:0;background:#1565c0;border:1px solid #1565c0;color:#fff;font:600 16px Inter,system-ui,sans-serif;border-radius:6px}
+button.newbtn:hover{background:#0d4fa3;border-color:#0d4fa3}
+button.newbtn:focus-visible{outline:3px solid #90caf9;outline-offset:2px}
+.topsess{margin:8px 0 14px}.topsess button{height:40px;font-weight:600;font-size:14px}
+button.pri{background:var(--ink);color:var(--panel);border-color:var(--ink);font-weight:600}
+button.tg{width:32px;padding:0;font-family:Georgia,serif}
+button.tg[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.lbl{display:grid;grid-template-columns:minmax(0,1fr) 32px 32px;gap:4px;align-items:end}
+.picker{display:grid;gap:4px;margin-top:8px}
+.picker button{height:30px;font-family:"Times New Roman",serif;font-size:14px}
+.picker button[aria-current=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px;margin-top:10px}
+.card h4{margin:0;font:600 13px Inter;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.card h4 span{display:flex;gap:4px}.card h4 button{height:26px;font-size:12px}
+.sub5{margin:16px 0 0;padding-top:10px;border-top:1px solid var(--line);font:600 13px Inter;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.sub5 span{display:flex;gap:4px}.sub5 button{height:26px;font-size:12px}
+.files{margin:8px 0 0;padding:0;list-style:none}
+.files li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.files small{display:block;color:var(--mute);overflow-wrap:anywhere}
+.files .fn{font-weight:600;overflow-wrap:anywhere}
+.dup{display:inline-block;background:var(--acc);color:#fff;font-weight:700;font-size:12px;border-radius:3px;padding:0 5px;margin-left:2px}
+
+.drop{border:1.5px dashed var(--line);border-radius:6px;padding:12px;text-align:center;color:var(--mute);font-size:13px;margin-top:6px}
+.drop.on{border-color:var(--acc);color:var(--ink)}
+.hint{font-size:12px;color:var(--mute);margin:6px 0 0}
+.partof{font-size:13px;margin:-6px 0 14px;color:var(--ink)}
+.partof a,.about a{color:#1565c0;text-decoration:underline;text-underline-offset:2px}
+:root[data-theme=dark] .partof a,:root[data-theme=dark] .about a{color:#90caf9}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .partof a,:root:not([data-theme=light]) .about a{color:#90caf9}}
+.about{font-size:13px;line-height:1.5;margin:8px 0 0}ul.about{padding-left:18px}ul.about li{margin:3px 0}
+.hint.err{color:var(--acc);font-weight:600}input.bad{border-color:var(--acc);outline:2px solid var(--acc)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal[hidden]{display:none}
+.mbox{background:var(--panel);color:var(--ink);border-radius:8px;padding:20px;width:min(440px,100%);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.mbox h2{margin:0;font:700 18px "Inter Tight",Inter,sans-serif}
+#sessinfo{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+code{font-size:12px;background:var(--field);padding:0 3px;border-radius:3px;overflow-wrap:anywhere}
+main{display:flex;flex-direction:column;min-height:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.bar .sp{flex:1}
+#status{font-size:13px;color:var(--mute)}#status.err{color:var(--acc)}
+.stage{flex:1;overflow:auto;padding:24px;display:flex;align-items:flex-start;justify-content:center}
+.paper{background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.2),0 12px 40px rgba(0,0,0,.18);flex:none}
+.wait{color:var(--mute);padding:40px;font-size:15px}
+@media(max-width:900px){body{overflow:auto}.app{grid-template-columns:1fr;height:auto}aside{border-right:0;overflow:visible;order:2}main{order:1;height:70vh}
+input[type=text],input[type=number],select{font-size:16px;height:40px}button{height:40px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <h1>Plot</h1>
+  <p class="sub">Multi-panel scientific figures for papers. Sizes are in cm and pt, so exports print at true scale.</p>
+  <p class="partof">A utility of <a href="https://github.com/mukkelian/Ether" target="_blank" rel="noopener"><b>ETHER</b></a>, the Monte Carlo package for magnetic spin systems. <a href="#about-ether" data-act="aboutEther">About ETHER</a></p>
+  <button class="newbtn" data-act="newSession" title="Clear everything and start an empty session">+ New session</button>
+  <div class="row topsess"><button data-act="loadSession">Load session</button><button data-act="saveSession">Save session</button></div>
+
+  <details open><summary>1 · Layout and figure size</summary>
+    <div class="row" style="--n:3">
+      <label class="f">Grid (rows×cols)<input type="text" id="gridtxt" value="2x2" placeholder="e.g. 2x4"></label>
+      <label class="f">Rows<input type="number" min="1" max="26" data-k="G.rows"></label>
+      <label class="f">Columns<input type="number" min="1" max="26" data-k="G.cols"></label>
+    </div>
+    <div class="row" style="--n:3">
+      <label class="f">Width (cm)<input type="number" step="0.1" min="3" data-k="G.wcm"></label>
+      <label class="f">Height (cm)<input type="number" step="0.1" min="3" data-k="G.hcm"></label>
+      <label class="f">Preset<select id="preset"><option value="">Choose…</option><option value="8.6,6.5">Single column 8.6 cm</option><option value="17.8,12">Double column 17.8 cm</option><option value="18.3,12">Nature full 18.3 cm</option><option value="12,9">1.5 column 12 cm</option><option value="16,16">Square 16 cm</option></select></label>
+    </div>
+    <div class="row" style="--n:3">
+      <label class="f">Horizontal gap<input type="number" step="0.01" min="0" max="0.5" data-k="G.hgap"></label>
+      <label class="f">Vertical gap<input type="number" step="0.01" min="0" max="0.5" data-k="G.vgap"></label>
+      <label class="chk"><input type="checkbox" data-k="G.share">Hide inner labels</label>
+    </div>
+    <div class="row" style="--n:4">
+      <label class="f">Margin L (px)<input type="number" data-k="G.ml"></label>
+      <label class="f">R<input type="number" data-k="G.mr"></label>
+      <label class="f">T<input type="number" data-k="G.mt"></label>
+      <label class="f">B<input type="number" data-k="G.mb"></label>
+    </div>
+  </details>
+
+  <details open><summary>2 · Data files</summary>
+    <input type="file" id="filein" multiple accept=".dat,.txt,.csv,.tsv,.xy,.out,.data,text/*">
+    <div class="drop" id="drop">…or drop files here. Comma, tab, semicolon or space separated; lines starting with # % ! are comments; a text first row is read as column names.</div>
+    <ul class="files" id="files"></ul>
+  </details>
+
+  <details open><summary>3 · Panels</summary>
+    <div class="picker" id="picker"></div>
+    <div id="editor"></div>
+  </details>
+
+  <details><summary>4 · Global style</summary>
+    <div class="row">
+      <label class="f">Font<select data-k="G.font"></select></label>
+      <label class="f">Custom font (installed)<input type="text" data-k="G.customFont" placeholder="e.g. CMU Serif"></label>
+    </div>
+    <p class="hint">Exports use fonts installed on your computer.</p>
+    <div class="row" style="--n:3">
+      <label class="f">Major ticks (≈ count)<input type="number" min="0" max="20" data-k="G.major"></label>
+      <label class="f">Minor per major<input type="number" min="0" max="9" data-k="G.minor"></label>
+      <label class="f">Direction<select data-k="G.tdir"><option value="inside">Inside</option><option value="outside">Outside</option><option value="">None</option></select></label>
+    </div>
+    <div class="row" style="--n:4">
+      <label class="f">Major len (px)<input type="number" min="0" data-k="G.majLen"></label>
+      <label class="f">Minor len<input type="number" min="0" data-k="G.minLen"></label>
+      <label class="f">Tick width (pt)<input type="number" step="0.25" min="0" data-k="G.tw"></label>
+      <label class="f">Frame (pt)<input type="number" step="0.25" min="0" data-k="G.aw"></label>
+    </div>
+    <div class="row" style="--n:3">
+      <label class="chk"><input type="checkbox" data-k="G.mirror">Box frame</label>
+      <label class="chk"><input type="checkbox" data-k="G.grid">Grid lines</label>
+      <label class="chk"><input type="checkbox" data-k="G.minorGrid">Minor grid</label>
+    </div>
+    <div class="row" style="--n:3">
+      <label class="f">Number format<select data-k="G.expfmt"><option value="power">×10ⁿ</option><option value="e">1e5</option><option value="SI">SI (k, M)</option><option value="none">Plain</option></select></label>
+      <label class="f">Error cap (px)<input type="number" min="0" data-k="G.cap"></label>
+      <label class="f">Legend font (pt)<input type="number" min="4" data-k="G.legSize"></label>
+    </div>
+    <h4 style="margin:14px 0 0;font:600 13px Inter">Panel letters</h4>
+    <div class="row" style="--n:4">
+      <label class="chk"><input type="checkbox" data-k="G.letters">Show</label>
+      <label class="f">Format<select data-k="G.lfmt"><option>(a)</option><option>a)</option><option>a</option><option>(A)</option><option>A</option></select></label>
+      <label class="f">Place<select data-k="G.lpos"><option value="tl-in">Top-left in</option><option value="tl-out">Top-left out</option><option value="tr-in">Top-right in</option><option value="bl-in">Bottom-left in</option><option value="br-in">Bottom-right in</option></select></label>
+      <label class="f">Size (pt)<input type="number" min="4" data-k="G.lsize"></label>
+    </div>
+    <div class="row" style="--n:3"><label class="chk"><input type="checkbox" data-k="G.lbold">Bold letters</label></div>
+    <h4 style="margin:14px 0 0;font:600 13px Inter">Apply to every panel</h4>
+    <div class="row" style="--n:3">
+      <label class="f">Line width (pt)<input type="number" step="0.25" id="allLw" value="1.5"></label>
+      <label class="f">Marker size<input type="number" id="allMs" value="6"></label>
+      <button data-act="applyLines" style="align-self:end">Apply</button>
+    </div>
+    <div class="row" style="--n:3">
+      <label class="f">Axis label (pt)<input type="number" id="allLbl" value="10"></label>
+      <label class="f">Tick label (pt)<input type="number" id="allTick" value="9"></label>
+      <button data-act="applyFonts" style="align-self:end">Apply</button>
+    </div>
+  </details>
+
+  <details open><summary>5 · Export and session</summary>
+    <div class="row" style="--n:3">
+      <label class="f">Format<select data-k="G.efmt"><option value="png">PNG</option><option value="jpeg">JPEG</option><option value="pdf">PDF (vector)</option><option value="pdfr">PDF (raster)</option><option value="svg">SVG (vector)</option></select></label>
+      <label class="f">Resolution (dpi)<input type="number" min="72" max="1200" step="50" data-k="G.dpi"></label>
+      <label class="f">File name<input type="text" data-k="G.ename"></label>
+    </div>
+    <div class="row"><button class="pri" data-act="export">Export figure</button><span></span></div>
+    <p class="hint">Vector PDF maps fonts to Times, Helvetica or Courier; for LaTeX labels in other fonts use PNG at 600 dpi or raster PDF.</p>
+    <div class="row" style="--n:1">
+      <button data-act="saveSession">Save session (.json)</button>
+    </div>
+    <input type="file" id="sessin" accept=".json" hidden>
+    <p class="hint">Save session opens your computer's Save-as window: choose the folder, type a file name, click Save. This needs the offline file in Chrome or Edge; elsewhere a small box asks for the file name and saves to Downloads.</p>
+    <p class="hint">A session stores every setting and the loaded data, so a figure can be rebuilt later.</p>
+  </details>
+
+  <details><summary>Help: labels and LaTeX</summary>
+    <p class="hint">Wrap maths in dollars: <code>$T$ (K)</code>, <code>$\chi^{-1}$ (mol emu$^{-1}$)</code>, <code>$E - E_F$ (eV)</code>. Text outside the dollars stays upright. Without dollars, plain text and Unicode are used (also <code>x&lt;sup&gt;2&lt;/sup&gt;</code>, <code>x&lt;sub&gt;i&lt;/sub&gt;</code>). For vector PDF, write symbols such as arrows and Greek letters in LaTeX rather than as Unicode characters. Legend names accept LaTeX too. <b>B</b> and <i>I</i> buttons style each label.</p>
+    <p class="hint">Scale and offset on a series let you convert units or stack curves (y′ = y × scale + offset). Column 0 means none.</p>
+  </details>
+  <details id="about-ether"><summary>About ETHER</summary>
+    <p class="about"><b>Plot is part of ETHER.</b> It is one of ETHER's utility programs (folder <code>utility/Plot</code>) and makes publication-ready figures from ETHER results or any other column-based data file. Your data stays in your browser; nothing is uploaded.</p>
+    <p class="about"><b>ETHER</b> (Efficient Tool for THermodynamics Exploration via Relaxations) is an open-source Monte Carlo simulation package for studying temperature-dependent magnetic properties of spin systems: phase transitions, critical behaviour and complex magnetic structures.</p>
+    <ul class="about">
+      <li><b>Spin models:</b> Ising and XYZ (Heisenberg-type) spins, with exchange couplings (including anisotropic components), single-ion anisotropy and a Zeeman field.</li>
+      <li><b>Lattices:</b> builds the spin lattice from a structure file (<code>structure.vasp</code>); exchange parameters, including DMI, can be read from TB2J.</li>
+      <li><b>Methods:</b> Metropolis Monte Carlo with over-relaxation and parallel tempering.</li>
+      <li><b>Utilities:</b> Adaptive Mesh (non-uniform temperature grids) and Plot (this program).</li>
+    </ul>
+    <p class="about">Open source under GPL-2.0. Code, documentation and citation details: <a href="https://github.com/mukkelian/Ether" target="_blank" rel="noopener">github.com/mukkelian/Ether</a>. If ETHER helps your work, please cite it.</p>
+  </details>
+</aside>
+
+<main>
+  <div class="bar">
+    <strong id="figinfo" style="font-family:'Inter Tight'"></strong><span id="sessinfo"></span>
+    <span id="status"></span><span class="sp"></span>
+    <button data-act="fit" id="fitbtn" aria-pressed="true">Fit to window</button>
+    <button class="pri" data-act="export">Export</button>
+  </div>
+  <div class="stage" id="stage"><div id="zoomwrap"><div class="paper"><div id="plot"><p class="wait">Loading the plotting engine…</p></div></div></div></div>
+</main>
+</div>
+
+<div class="modal" id="ndlg" hidden role="dialog" aria-modal="true" aria-labelledby="ndt">
+  <div class="mbox">
+    <h2 id="ndt">Start a new session?</h2>
+    <p class="hint" style="font-size:14px">This clears all loaded data, graphs and settings in Plot. Session files you have saved on your computer are not changed.</p>
+    <div class="row" style="--n:3"><button data-act="ndCancel">Cancel</button><button data-act="ndSave">Save first</button><button class="pri" data-act="ndNew">Start new</button></div>
+  </div>
+</div>
+<div class="modal" id="sdlg" hidden role="dialog" aria-modal="true" aria-labelledby="sdt">
+  <div class="mbox">
+    <h2 id="sdt">Save session</h2>
+    <p class="hint" id="sdwhy"></p>
+    <label class="f" style="margin-top:12px">File name<input type="text" id="sdname" maxlength="120"></label>
+    <p class="hint err" id="sderr" hidden>Please type a file name.</p>
+    <div class="row"><button data-act="sdCancel">Cancel</button><button class="pri" data-act="sdSave">Save</button></div>
+  </div>
+</div>
+<script>
+window.MathJax={startup:{typeset:false},svg:{fontCache:'none',scale:0.8},tex:{inlineMath:[['$','$']]}};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.9.0/dist/svg2pdf.umd.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PT=4/3, cm2px=c=>c/2.54*96;
+const PALETTE=['#000000','#D55E00','#0072B2','#009E73','#CC79A7','#E69F00','#56B4E9','#7f7f7f'];
+const FONTS=['Times New Roman','Arial','Helvetica','Calibri','Cambria','Georgia','Garamond','Palatino Linotype','Book Antiqua','Verdana','Tahoma','Courier New','Custom (type below)'];
+const DASH=[['solid','Solid ——'],['dash','Dashed – –'],['dot','Dotted ····'],['dashdot','Dash-dot –·–'],['longdash','Long dash'],['longdashdot','Long dash-dot']];
+const SYM=[['circle','● Circle'],['square','■ Square'],['diamond','◆ Diamond'],['triangle-up','▲ Triangle up'],['triangle-down','▼ Triangle down'],['triangle-left','◀ Triangle left'],['triangle-right','▶ Triangle right'],['pentagon','⬟ Pentagon'],['hexagon','⬢ Hexagon'],['star','★ Star'],['cross','✚ Cross'],['x','✖ X'],['asterisk','✳ Asterisk'],['star-triangle-up','Star triangle']];
+const MODES=[['lines+markers','Line + points'],['lines','Line only'],['markers','Points only']];
+
+let files={}, fileSeq=1, gd=$('#plot'), ready=false, fit=true, rt=null;
+const G={rows:2,cols:2,wcm:17.8,hcm:12,hgap:0.1,vgap:0.14,share:false,ml:62,mr:14,mt:22,mb:50,
+ font:'Times New Roman',customFont:'',major:5,minor:4,tdir:'inside',majLen:6,minLen:3,tw:0.75,aw:0.75,
+ mirror:true,grid:false,minorGrid:false,expfmt:'power',cap:3,legSize:8,
+ letters:true,lfmt:'(a)',lpos:'tl-out',lsize:11,lbold:true,efmt:'png',dpi:600,ename:'figure1',sname:'',ssaved:''};
+const G0=JSON.parse(JSON.stringify(G));
+let panels=[], sel=0;
+
+const newSeries=(i=0)=>({file:Object.keys(files)[0]||'',x:1,y:2,ey:0,ex:0,name:'',mode:'lines+markers',dash:'solid',sym:'circle',open:false,ms:6,lw:1.5,color:PALETTE[i%PALETTE.length],xs:1,ys:1,on:true});
+const newRef=(d='v')=>({dir:d,pos:0,dash:'dash',lw:1,color:'#7f7f7f',label:'',behind:true,on:true});
+const newPanel=()=>({xl:'x',yl:'y',xb:false,xi:false,yb:false,yi:false,xls:10,yls:10,xts:9,yts:9,xmin:'',xmax:'',ymin:'',ymax:'',xlog:false,ylog:false,xdt:'',ydt:'',leg:true,legPos:'tr',lx:0.95,ly:0.95,xo:0,yo:0,series:[newSeries()],refs:[]});
+function migP(p){p=p||{};const ss=p.series||[];
+  const com=k=>{const v=ss.map(x=>+x[k]||0);return v.length&&v.every(x=>x===v[0])?v[0]:0};
+  if(p.xo===undefined)p.xo=com('xo');if(p.yo===undefined)p.yo=com('yo');ss.forEach(x=>{delete x.xo;delete x.yo});return p}
+const fitPanels=()=>{const n=G.rows*G.cols;while(panels.length<n)panels.push(newPanel());if(sel>=n)sel=n-1};
+
+/* ---------- data parsing ---------- */
+function parse(text){
+  const lines=text.split(/\r?\n/);let header=null,lastC=null,delim=null;const rows=[];
+  for(const raw of lines){
+    const t=raw.trim();if(!t)continue;
+    if(/^(#|%|!|\/\/|@)/.test(t)){lastC=t.replace(/^(#|%|!|\/\/|@)+\s*/,'');continue}
+    if(!delim)delim=t.includes('\t')?/\t/:t.includes(',')?/\s*,\s*/:t.includes(';')?/\s*;\s*/:/\s+/;
+    const tok=t.split(delim);
+    const num=tok.map(v=>{v=v.replace(/(\d)[dD]([+-]?\d)/,'$1e$2');const n=Number(v);return v===''?NaN:n});
+    if(!rows.length&&!header&&num.some((n,i)=>isNaN(n)&&tok[i]!=='')){header=tok;continue}
+    rows.push(num);
+  }
+  const nc=Math.max(0,...rows.map(r=>r.length));
+  if(!header&&lastC){const h=lastC.split(delim&&String(delim)!=='/\\s+/'?delim:/\s{2,}|\t|,|\s+/);if(h.length===nc)header=h}
+  const cols=Array.from({length:nc},(_,j)=>rows.map(r=>r[j]??NaN));
+  return {cols,names:Array.from({length:nc},(_,j)=>(header&&header[j])||''),n:rows.length};
+}
+function addFile(name,text,meta={},quiet){
+  const p=parse(text);if(!p.cols.length){if(!quiet)status('No numeric columns found in '+name,true);return null}
+  const same=Object.values(files).filter(f=>f.name===name).map(f=>f.dup||1);
+  const id='f'+(fileSeq++);files[id]={name,text,...p,dup:meta.dup||(same.length?Math.max(...same)+1:1)};
+  if(!meta.restoring)for(const pn of panels)for(const s of pn.series)if(!s.file||!files[s.file])s.file=id;
+  return id;
+}
+
+/* ---------- file identity ---------- */
+const isDup=f=>Object.values(files).some(g=>g!==f&&g.name===f.name);
+const fTag=f=>f.name+(isDup(f)?' #'+f.dup:'');
+/* ---------- labels ---------- */
+function fmtLabel(t,b,it){
+  t=String(t??'');if(!t.trim())return '';
+  if(t.includes('$')&&(t.split('$').length-1)%2===0){
+    const parts=t.split('$');let out='';
+    parts.forEach((p,i)=>{if(!p)return;
+      if(i%2){out+=b?`\\boldsymbol{${p}}`:p}
+      else{let q=p.replace(/[{}]/g,m=>'\\'+m);q=it?`\\textit{${q}}`:q;out+=b?`\\textbf{${q}}`:`\\text{${q}}`}});
+    return '$'+out+'$';
+  }
+  let s=t;if(it)s='<i>'+s+'</i>';if(b)s='<b>'+s+'</b>';return s;
+}
+const letter=i=>{const c=String.fromCharCode(97+i);return G.lfmt.replace('a',c).replace('A',c.toUpperCase())};
+const fontFam=()=>{const f=G.font.startsWith('Custom')?(G.customFont||'Times New Roman'):G.font;
+  const fb=/courier/i.test(f)?'Courier, monospace':/(arial|helvetica|calibri|verdana|tahoma)/i.test(f)?'Helvetica, Arial, sans-serif':'Times, serif';return `${f}, ${fb}`};
+
+/* ---------- ticks ---------- */
+function niceStep(r,n){if(!(r>0)||!(n>0))return null;const raw=r/n,p=10**Math.floor(Math.log10(raw)),f=raw/p;return (f<1.5?1:f<3?2:f<7?5:10)*p}
+function axis(pn,ax,ext,lenPx,showTitle,showTicks){
+  const log=pn[ax+'log'],mn=parseFloat(pn[ax+'min']),mx=parseFloat(pn[ax+'max']);
+  const o={type:log?'log':'linear',showline:true,linecolor:'#000',linewidth:G.aw*PT,mirror:G.mirror?'ticks':false,
+    ticks:G.tdir,ticklen:G.majLen,tickwidth:G.tw*PT,tickcolor:'#000',zeroline:false,
+    showgrid:G.grid,gridcolor:'#d9d9d9',gridwidth:0.5,exponentformat:G.expfmt,showexponent:'all',
+    tickfont:{size:pn[ax+'ts']*PT,color:'#000'},tickangle:0,showticklabels:showTicks,automargin:false,
+    title:{text:showTitle?fmtLabel(pn[ax+'l'],pn[ax+'b'],pn[ax+'i']):'',font:{size:pn[ax+'ls']*PT,color:'#000'},standoff:4}};
+  const hasR=isFinite(mn)&&isFinite(mx);
+  if(hasR)o.range=log?[Math.log10(mn),Math.log10(mx)]:[mn,mx];else o.autorange=true;
+  const minorBase={ticks:G.minor>0?G.tdir:'',ticklen:G.minLen,tickwidth:G.tw*PT,tickcolor:'#000',showgrid:G.grid&&G.minorGrid,gridcolor:'#eee'};
+  if(!log){
+    let lo=hasR?mn:ext[0],hi=hasR?mx:ext[1];
+    let step=parseFloat(pn[ax+'dt']);if(!(step>0)){const tp=pn[ax+'ts']*PT,cap=Math.max(2,Math.floor(lenPx/(ax==='x'?tp*3.6:tp*2.2)));step=niceStep(Math.abs(hi-lo),Math.min(G.major,cap))}
+    if(step&&G.major>0){o.tickmode='linear';o.tick0=0;o.dtick=step;
+      o.minor={...minorBase,tickmode:'linear',tick0:0,dtick:step/(G.minor+1)}}
+    else o.minor=minorBase;
+  }else{const dt=parseFloat(pn[ax+'dt']);const lo=hasR?mn:ext[0],hi=hasR?mx:ext[1];
+    const dec=lo>0&&hi>0?Math.log10(hi/lo):3;
+    if(dt>0)o.dtick=dt;else if(dec>=1.5)o.dtick=1;else if(lo>0){const v=[];for(let k=Math.floor(Math.log10(lo))-1;k<=Math.ceil(Math.log10(hi))+1;k++)for(const m of[1,2,5]){const t=m*10**k;if(t>=lo*0.8&&t<=hi*1.25)v.push(t)}
+      o.tickmode='array';o.tickvals=v;o.ticktext=v.map(t=>String(+t.toPrecision(3)))}
+    o.minor={...minorBase,dtick:'D1'}}
+  return o;
+}
+
+/* ---------- build figure ---------- */
+const GL_MIN=1500;let lastPts=0,svT=null;
+function build(forExport){
+  fitPanels();
+  const W=Math.round(cm2px(G.wcm)),H=Math.round(cm2px(G.hcm)),R=G.rows,C=G.cols,n=R*C;
+  const pw=(1-(C-1)*G.hgap)/C,ph=(1-(R-1)*G.vgap)/R;
+  const PWpx=W-G.ml-G.mr,PHpx=H-G.mt-G.mb;
+  const font=fontFam();
+  const layout={width:W,height:H,margin:{l:G.ml,r:G.mr,t:G.mt,b:G.mb,pad:0},paper_bgcolor:'#fff',plot_bgcolor:'#fff',
+    font:{family:font,color:'#000',size:9*PT},showlegend:true,annotations:[],shapes:[],hovermode:'closest'};
+  const data=[];let pts=0;
+  for(let i=0;i<n;i++){
+    const pn=panels[i],r=Math.floor(i/C),c=i%C,k=i?String(i+1):'';
+    const x0=c*(pw+G.hgap),x1=x0+pw,y1=1-r*(ph+G.vgap),y0=y1-ph;
+    const ext={x:[Infinity,-Infinity],y:[Infinity,-Infinity]};
+    const lg='legend'+k;let anyLeg=false;
+    pn.series.forEach((s,si)=>{
+      const f=files[s.file];if(!f||!s.on)return;
+      const cx=f.cols[s.x-1],cy=f.cols[s.y-1];if(!cx||!cy)return;
+      const ey=s.ey>0?f.cols[s.ey-1]:null,ex=s.ex>0?f.cols[s.ex-1]:null;
+      const X=[],Y=[],EY=[],EX=[];
+      for(let j=0;j<cx.length;j++){const xv=cx[j]*s.xs+(+pn.xo||0),yv=cy[j]*s.ys+(+pn.yo||0);if(!isFinite(xv)||!isFinite(yv))continue;
+        X.push(xv);Y.push(yv);const e=ey?Math.abs((ey[j]||0)*s.ys):0,e2=ex?Math.abs((ex[j]||0)*s.xs):0;EY.push(e);EX.push(e2);
+        if(!(pn.xlog&&xv<=0)){ext.x[0]=Math.min(ext.x[0],xv-e2);ext.x[1]=Math.max(ext.x[1],xv+e2)}
+        if(!(pn.ylog&&yv<=0)){ext.y[0]=Math.min(ext.y[0],yv-e);ext.y[1]=Math.max(ext.y[1],yv+e)}}
+      const name=s.name||`${f.names[s.y-1]||'col '+s.y}`;
+      pts+=X.length;
+      const t={type:(!forExport&&X.length>GL_MIN)?'scattergl':'scatter',x:X,y:Y,mode:s.mode,name:fmtLabel(name,false,false),xaxis:'x'+k,yaxis:'y'+k,
+        line:{color:s.color,width:s.lw*PT,dash:s.dash},
+        marker:{symbol:s.sym+(s.open?'-open':''),size:s.ms,color:s.color,line:{color:s.color,width:Math.max(1,s.lw*PT*0.7)}},
+        showlegend:pn.leg&&!!s.name,legend:lg,hovertemplate:'%{x}, %{y}<extra>'+esc(name)+'<br>'+esc(fTag(f))+'</extra>'};
+      if(ey)t.error_y={type:'data',array:EY,visible:true,color:s.color,thickness:Math.max(0.75,s.lw*PT*0.75),width:G.cap};
+      if(ex)t.error_x={type:'data',array:EX,visible:true,color:s.color,thickness:Math.max(0.75,s.lw*PT*0.75),width:G.cap};
+      if(t.showlegend)anyLeg=true;data.push(t);
+    });
+    (pn.refs||[]).forEach(L=>{const v=parseFloat(L.pos);if(!L.on||!isFinite(v))return;const vert=L.dir==='v';
+      if(vert&&!(pn.xlog&&v<=0)){ext.x[0]=Math.min(ext.x[0],v);ext.x[1]=Math.max(ext.x[1],v)}
+      if(!vert&&!(pn.ylog&&v<=0)){ext.y[0]=Math.min(ext.y[0],v);ext.y[1]=Math.max(ext.y[1],v)}
+      const sh={type:'line',layer:L.behind?'below':'above',line:{color:L.color,width:L.lw*PT,dash:L.dash},
+        xref:vert?'x'+k:`x${k} domain`,yref:vert?`y${k} domain`:'y'+k,
+        x0:vert?v:0,x1:vert?v:1,y0:vert?0:v,y1:vert?1:v};
+      layout.shapes.push(sh);
+      if(L.label)layout.annotations.push({text:fmtLabel(L.label,false,false),showarrow:false,font:{size:G.legSize*PT,color:L.color},
+        xref:vert?'x'+k:`x${k} domain`,yref:vert?`y${k} domain`:'y'+k,x:vert?(pn.xlog?Math.log10(v):v):0.99,y:vert?0.99:(pn.ylog?Math.log10(v):v),
+        xanchor:vert?'left':'right',yanchor:vert?'top':'bottom',xshift:vert?3:0,yshift:vert?0:2})});
+    const fix=e=>isFinite(e[0])?e:[0,1];
+    const showX=!G.share||r===R-1||i+C>=n,showY=!G.share||c===0;
+    layout['xaxis'+k]={...axis(pn,'x',fix(ext.x),pw*PWpx,showX,showX),domain:[x0,x1],anchor:'y'+k};
+    layout['yaxis'+k]={...axis(pn,'y',fix(ext.y),ph*PHpx,showY,showY),domain:[y0,y1],anchor:'x'+k};
+    if(anyLeg){const px=6/PWpx,py=6/PHpx,pos=pn.legPos;
+      const L={bgcolor:'rgba(255,255,255,0)',borderwidth:0,font:{size:G.legSize*PT},xref:'paper',yref:'paper',itemwidth:30,tracegroupgap:0};
+      if(pos==='tr')Object.assign(L,{x:x1-px,y:y1-py,xanchor:'right',yanchor:'top'});
+      if(pos==='tl')Object.assign(L,{x:x0+px+(G.letters&&G.lpos==='tl-in'?24/PWpx:0),y:y1-py,xanchor:'left',yanchor:'top'});
+      if(pos==='br')Object.assign(L,{x:x1-px,y:y0+py,xanchor:'right',yanchor:'bottom'});
+      if(pos==='bl')Object.assign(L,{x:x0+px,y:y0+py,xanchor:'left',yanchor:'bottom'});
+      if(pos==='out')Object.assign(L,{x:x1+px,y:y1,xanchor:'left',yanchor:'top'});
+      if(pos==='custom'){const lx=Math.min(1,Math.max(0,+pn.lx||0)),ly=Math.min(1,Math.max(0,+pn.ly||0));
+        Object.assign(L,{x:x0+lx*(x1-x0),y:y0+ly*(y1-y0),xanchor:lx<1/3?'left':lx>2/3?'right':'center',yanchor:ly<1/3?'bottom':ly>2/3?'top':'middle'})}
+      layout[lg]=L;}
+    if(G.letters){const ox=6/PWpx,oy=5/PHpx,p=G.lpos;
+      const a={text:G.lbold?`<b>${letter(i)}</b>`:letter(i),showarrow:false,xref:'paper',yref:'paper',font:{size:G.lsize*PT,color:'#000'}};
+      if(p==='tl-in')Object.assign(a,{x:x0+ox,y:y1-oy,xanchor:'left',yanchor:'top'});
+      if(p==='tr-in')Object.assign(a,{x:x1-ox,y:y1-oy,xanchor:'right',yanchor:'top'});
+      if(p==='bl-in')Object.assign(a,{x:x0+ox,y:y0+oy,xanchor:'left',yanchor:'bottom'});
+      if(p==='br-in')Object.assign(a,{x:x1-ox,y:y0+oy,xanchor:'right',yanchor:'bottom'});
+      if(p==='tl-out')Object.assign(a,{x:x0-(G.ml*0.55)/PWpx,y:y1+2/PHpx,xanchor:'left',yanchor:'bottom'});
+      layout.annotations.push(a);}
+  }
+  lastPts=pts;return {data,layout,W,H};
+}
+async function render(){
+  if(!ready)return;
+  try{const {data,layout,W,H}=build();
+    await Plotly.react(gd,data,layout,{displaylogo:false,responsive:false,modeBarButtonsToRemove:['toImage','select2d','lasso2d']});
+    $('#figinfo').textContent=`${G.rows}×${G.cols} · ${G.wcm} × ${G.hcm} cm`;applyFit();saveSoon();
+  }catch(e){status('Plot error: '+e.message,true);console.error(e)}
+}
+const schedule=()=>{clearTimeout(rt);rt=setTimeout(render,lastPts>20000?350:120)};
+const saveSoon=()=>{clearTimeout(svT);svT=setTimeout(save,1500)};
+window.addEventListener('pagehide',()=>{if(svT){clearTimeout(svT);svT=null;save()}});
+function applyFit(){const st=$('#stage'),W=cm2px(G.wcm),H=cm2px(G.hcm);
+  const z=fit?Math.min(4,(st.clientWidth-48)/W,(st.clientHeight-48)/H):1;$('#zoomwrap').style.zoom=Math.max(0.2,z).toFixed(3)}
+new ResizeObserver(()=>applyFit()).observe($('#stage'));
+
+/* ---------- UI ---------- */
+function status(m,err){const s=$('#status');s.textContent=m;s.className=err?'err':'';if(!err)setTimeout(()=>{if(s.textContent===m)s.textContent=''},4000)}
+const opt=(v,list)=>list.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('');
+function colOpts(fid,v,none){const f=files[fid];const l=none?[[0,'0 · none']]:[];
+  if(f)f.names.forEach((nm,j)=>l.push([j+1,`${j+1}${nm?' · '+nm:''}`]));return opt(v,l)}
+function syncGlobals(){
+  document.querySelectorAll('[data-k^="G."]').forEach(el=>{const k=el.dataset.k.slice(2);
+    if(el.type==='checkbox')el.checked=!!G[k];else el.value=G[k]});
+  $('#gridtxt').value=`${G.rows}x${G.cols}`;
+}
+function drawFiles(){
+  const ids=Object.keys(files);
+  $('#files').innerHTML=ids.length?ids.map(id=>{const f=files[id];
+    return `<li><div><span class="fn">${esc(f.name)}</span>${isDup(f)?` <span class="dup">#${f.dup}</span>`:''}<small>${f.n} rows · ${f.cols.length} columns${f.names.some(Boolean)?' · '+esc(f.names.filter(Boolean).slice(0,6).join(', ')):''}</small></div><button data-act="rmFile" data-id="${id}" aria-label="Remove ${esc(fTag(f))}">Remove</button></li>`}).join('')
+    :'<li><small>No files loaded yet.</small></li>';
+}
+function drawPicker(){fitPanels();const n=G.rows*G.cols,pk=$('#picker');
+  pk.style.gridTemplateColumns=`repeat(${Math.min(G.cols,13)},minmax(0,1fr))`;
+  pk.innerHTML=Array.from({length:n},(_,i)=>`<button data-act="pick" data-i="${i}" aria-current="${i===sel}">(${String.fromCharCode(97+i)})</button>`).join('')}
+function drawEditor(){
+  const p=panels[sel],fopts=Object.keys(files).map(id=>[id,fTag(files[id])]);
+  const tg=(k,ch,on)=>`<button class="tg" data-tog="P.${k}" aria-pressed="${!!on}" title="${ch==='B'?'Bold':'Italic'}">${ch==='B'?'<b>B</b>':'<i>I</i>'}</button>`;
+  let h=`<div class="card"><h4>Panel (${String.fromCharCode(97+sel)}) axes<span><button data-act="copyStyle" title="Copy this panel's axis styling to all panels">Style → all</button></span></h4>
+  <div class="lbl" style="margin-top:8px"><label class="f">X label<input type="text" data-k="P.xl" value="${esc(p.xl)}"></label>${tg('xb','B',p.xb)}${tg('xi','I',p.xi)}</div>
+  <div class="lbl" style="margin-top:8px"><label class="f">Y label<input type="text" data-k="P.yl" value="${esc(p.yl)}"></label>${tg('yb','B',p.yb)}${tg('yi','I',p.yi)}</div>
+  <div class="row" style="--n:4"><label class="f">X label pt<input type="number" min="4" data-k="P.xls" value="${p.xls}"></label><label class="f">Y label pt<input type="number" min="4" data-k="P.yls" value="${p.yls}"></label>
+  <label class="f">X ticks pt<input type="number" min="4" data-k="P.xts" value="${p.xts}"></label><label class="f">Y ticks pt<input type="number" min="4" data-k="P.yts" value="${p.yts}"></label></div>
+  <div class="row" style="--n:4"><label class="f">X min<input type="text" inputmode="decimal" data-k="P.xmin" value="${esc(p.xmin)}" placeholder="auto"></label><label class="f">X max<input type="text" inputmode="decimal" data-k="P.xmax" value="${esc(p.xmax)}" placeholder="auto"></label>
+  <label class="f">Y min<input type="text" inputmode="decimal" data-k="P.ymin" value="${esc(p.ymin)}" placeholder="auto"></label><label class="f">Y max<input type="text" inputmode="decimal" data-k="P.ymax" value="${esc(p.ymax)}" placeholder="auto"></label></div>
+  <div class="row" style="--n:4"><label class="f">X step<input type="text" inputmode="decimal" data-k="P.xdt" value="${esc(p.xdt)}" placeholder="auto"></label><label class="f">Y step<input type="text" inputmode="decimal" data-k="P.ydt" value="${esc(p.ydt)}" placeholder="auto"></label>
+  <label class="chk"><input type="checkbox" data-k="P.xlog"${p.xlog?' checked':''}>log x</label><label class="chk"><input type="checkbox" data-k="P.ylog"${p.ylog?' checked':''}>log y</label></div>
+  <div class="row"><label class="chk"><input type="checkbox" data-k="P.leg"${p.leg?' checked':''}>Legend (series with a name)</label>
+  <label class="f">Legend position<select data-k="P.legPos" id="legPosSel">${opt(p.legPos,[['tr','Top right'],['tl','Top left'],['br','Bottom right'],['bl','Bottom left'],['out','Outside right'],['custom','Custom (x, y)']])}</select></label></div>
+  <div class="row"><label class="f">Legend x (0 = left, 1 = right)<input type="number" min="0" max="1" step="0.01" data-k="P.lx" value="${p.lx}"></label>
+  <label class="f">Legend y (0 = bottom, 1 = top)<input type="number" min="0" max="1" step="0.01" data-k="P.ly" value="${p.ly}"></label></div>
+  <p class="hint">Typing x or y switches the position to Custom. The legend's nearest corner or edge sits at that point of the graph area.</p>
+  <h5 class="sub5">Data offset (all curves in (${String.fromCharCode(97+sel)}))</h5>
+  <div class="row"><label class="f">X offset<input type="number" step="any" data-k="P.xo" value="${p.xo||0}"></label><label class="f">Y offset<input type="number" step="any" data-k="P.yo" value="${p.yo||0}"></label></div>
+  <p class="hint">Added to every point of every curve in this graph: x + X offset, y + Y offset. Positive values move curves right / up.</p>`;
+  const refs=p.refs||(p.refs=[]),Lt=String.fromCharCode(97+sel);
+  h+=`<h5 class="sub5">Reference lines<span><button data-act="addL" data-d="v">+ Vertical</button><button data-act="addL" data-d="h">+ Horizontal</button></span></h5>`;
+  if(!refs.length)h+=`<p class="hint">Straight lines at a fixed position, e.g. a vertical line at the transition temperature or a horizontal line at zero.</p>`;
+  refs.forEach((L,i)=>{h+=`<div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:6px">
+    <div class="row" style="--n:3"><label class="f">Direction<select data-k="L${i}.dir">${opt(L.dir,[['v','Vertical (at x =)'],['h','Horizontal (at y =)']])}</select></label>
+    <label class="f">Position (${L.dir==='v'?'x':'y'} =)<input type="number" step="any" data-k="L${i}.pos" value="${esc(L.pos)}"></label>
+    <label class="f">Line type<select data-k="L${i}.dash">${opt(L.dash,DASH)}</select></label></div>
+    <div class="row" style="--n:3"><label class="f">Width (pt)<input type="number" step="0.25" min="0.25" data-k="L${i}.lw" value="${L.lw}"></label>
+    <label class="f">Colour<input type="color" data-k="L${i}.color" value="${esc(L.color)}"></label>
+    <label class="f">Label (optional)<input type="text" data-k="L${i}.label" value="${esc(L.label)}" placeholder="e.g. $T_c$"></label></div>
+    <div class="row" style="--n:3"><label class="chk"><input type="checkbox" data-k="L${i}.on"${L.on?' checked':''}>show</label>
+    <label class="chk"><input type="checkbox" data-k="L${i}.behind"${L.behind?' checked':''}>behind data</label>
+    <button data-act="delL" data-i="${i}" aria-label="Delete reference line ${i+1}">Delete line</button></div></div>`});
+  h+=`</div>`;
+  p.series.forEach((s,i)=>{
+    h+=`<div class="card"><h4>Series ${i+1}<span><label class="chk" style="min-height:0"><input type="checkbox" data-k="S${i}.on"${s.on?' checked':''}>show</label><button data-act="dupS" data-i="${i}">Duplicate</button><button data-act="delS" data-i="${i}" aria-label="Delete series ${i+1}">✕</button></span></h4>
+    <div class="row"><label class="f">File<select data-k="S${i}.file" data-rebuild>${fopts.length?opt(s.file,fopts):'<option value="">Load a file first</option>'}</select></label>
+    <label class="f">Legend name<input type="text" data-k="S${i}.name" value="${esc(s.name)}" placeholder="none"></label></div>
+    <div class="row" style="--n:4"><label class="f">X col<select data-k="S${i}.x">${colOpts(s.file,s.x)}</select></label><label class="f">Y col<select data-k="S${i}.y">${colOpts(s.file,s.y)}</select></label>
+    <label class="f">Y error<select data-k="S${i}.ey">${colOpts(s.file,s.ey,1)}</select></label><label class="f">X error<select data-k="S${i}.ex">${colOpts(s.file,s.ex,1)}</select></label></div>
+    <div class="row" style="--n:3"><label class="f">Draw<select data-k="S${i}.mode">${opt(s.mode,MODES)}</select></label><label class="f">Line type<select data-k="S${i}.dash">${opt(s.dash,DASH)}</select></label><label class="f">Line width (pt)<input type="number" step="0.25" min="0" data-k="S${i}.lw" value="${s.lw}"></label></div>
+    <div class="row" style="--n:4"><label class="f">Point type<select data-k="S${i}.sym">${opt(s.sym,SYM)}</select></label><label class="f">Point size<input type="number" min="1" data-k="S${i}.ms" value="${s.ms}"></label><label class="chk"><input type="checkbox" data-k="S${i}.open"${s.open?' checked':''}>hollow</label><label class="f">Colour<input type="color" data-k="S${i}.color" value="${esc(s.color)}"></label></div>
+    <div class="row"><label class="f">X scale<input type="number" step="any" data-k="S${i}.xs" value="${s.xs}"></label><label class="f">Y scale<input type="number" step="any" data-k="S${i}.ys" value="${s.ys}"></label></div></div>`});
+  h+=`<div class="row"><button data-act="addS">+ Add series to (${String.fromCharCode(97+sel)})</button><button data-act="clearP">Reset panel</button></div>`;
+  $('#editor').innerHTML=h;
+}
+function showSess(){let t='';if(G.sname){t='· Session: '+G.sname+'.json';
+  if(G.ssaved){const d=new Date(G.ssaved);if(!isNaN(d))t+=' (saved '+d.toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+')'}}
+  $('#sessinfo').textContent=t}
+function drawAll(){syncGlobals();drawFiles();drawPicker();drawEditor()}
+
+function setVal(el){
+  const [scope,key]=el.dataset.k.split('.');let v;
+  if(el.type==='checkbox')v=el.checked;else if(el.type==='number'){v=parseFloat(el.value);if(!isFinite(v))return}else v=el.value;
+  if(el.tagName==='SELECT'&&/^S\d+$/.test(scope)&&['x','y','ey','ex'].includes(key))v=parseInt(v)||0;
+  if(scope==='G'){
+    if(key==='rows'||key==='cols'){v=Math.max(1,Math.round(v));const o=key==='rows'?G.cols:G.rows;if(v*o>26){status('At most 26 panels, (a) to (z)',true);return}
+      G[key]=v;fitPanels();drawPicker();drawEditor();$('#gridtxt').value=`${G.rows}x${G.cols}`}
+    else G[key]=v;
+  }else if(scope==='P'){
+    if(key==='lx'||key==='ly'){v=Math.min(1,Math.max(0,v));panels[sel].legPos='custom';const ls=$('#legPosSel');if(ls)ls.value='custom'}
+    panels[sel][key]=v}
+  else if(/^L\d+$/.test(scope)){const L=panels[sel].refs[+scope.slice(1)];L[key]=v;if(key==='dir')drawEditor()}
+  else{const s=panels[sel].series[+scope.slice(1)];s[key]=v;
+    if(key==='file'){const nc=files[v]?.cols.length||0;if(s.x>nc)s.x=1;if(s.y>nc)s.y=Math.min(2,nc);if(s.ey>nc)s.ey=0;if(s.ex>nc)s.ex=0;drawEditor()}}
+  schedule();
+}
+$('#ndlg').addEventListener('keydown',e=>{if(e.key==='Escape')$('#ndlg').hidden=true});
+$('#sdname').addEventListener('keydown',e=>{if(e.key==='Enter')sdSave();if(e.key==='Escape'){$('#sdlg').hidden=true;status('Save cancelled')}});
+document.addEventListener('input',e=>{const el=e.target;if(el.dataset.k&&el.tagName==='INPUT'&&el.type!=='checkbox')setVal(el)});
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset.k&&(el.tagName==='SELECT'||el.type==='checkbox'))setVal(el)});
+$('#gridtxt').addEventListener('change',e=>{const m=e.target.value.trim().match(/^(\d+)\s*[x×*,]\s*(\d+)$/i);
+  if(!m||m[1]*m[2]<1||m[1]*m[2]>26){status('Use rows x cols, e.g. 2x4 (max 26 panels)',true);return}
+  G.rows=+m[1];G.cols=+m[2];fitPanels();drawAll();schedule()});
+$('#preset').addEventListener('change',e=>{if(!e.target.value)return;const [w,h]=e.target.value.split(',').map(Number);G.wcm=w;G.hcm=h;e.target.value='';syncGlobals();schedule()});
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-tog],[data-act]');if(!t)return;
+  if(t.dataset.tog){const k=t.dataset.tog.slice(2);panels[sel][k]=!panels[sel][k];t.setAttribute('aria-pressed',panels[sel][k]);schedule();return}
+  const a=t.dataset.act,i=+t.dataset.i,p=panels[sel];
+  if(a==='pick'){sel=i;drawPicker();drawEditor()}
+  else if(a==='addS'){p.series.push(newSeries(p.series.length));drawEditor();schedule()}
+  else if(a==='addL'){(p.refs||(p.refs=[])).push(newRef(t.dataset.d));drawEditor();schedule()}
+  else if(a==='delL'){p.refs.splice(i,1);drawEditor();schedule()}
+  else if(a==='delS'){p.series.splice(i,1);drawEditor();schedule()}
+  else if(a==='dupS'){const c={...p.series[i],color:PALETTE[(p.series.length)%PALETTE.length]};p.series.splice(i+1,0,c);drawEditor();schedule()}
+  else if(a==='clearP'){panels[sel]=newPanel();drawEditor();schedule()}
+  else if(a==='copyStyle'){const keys=['xb','xi','yb','yi','xls','yls','xts','yts','leg','legPos','lx','ly'];panels.forEach(q=>{if(q!==p)keys.forEach(k=>q[k]=p[k])});status('Axis style copied to all panels');schedule()}
+  else if(a==='applyLines'){const lw=parseFloat($('#allLw').value),ms=parseFloat($('#allMs').value);panels.forEach(q=>q.series.forEach(s=>{if(lw>=0)s.lw=lw;if(ms>0)s.ms=ms}));drawEditor();schedule()}
+  else if(a==='applyFonts'){const l=parseFloat($('#allLbl').value),tk=parseFloat($('#allTick').value);panels.forEach(q=>{if(l>0){q.xls=q.yls=l}if(tk>0){q.xts=q.yts=tk}});drawEditor();schedule()}
+  else if(a==='rmFile'){delete files[t.dataset.id];drawFiles();drawEditor();schedule()}
+  else if(a==='fit'){fit=!fit;t.setAttribute('aria-pressed',fit);t.textContent=fit?'Fit to window':'Actual size (100%)';applyFit()}
+  else if(a==='export')doExport();
+  else if(a==='saveSession')saveSessionAs();
+  else if(a==='sdCancel'){$('#sdlg').hidden=true;status('Save cancelled')}
+  else if(a==='sdSave')sdSave();
+  else if(a==='aboutEther'){e.preventDefault();const d=$('#about-ether');d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}
+  else if(a==='newSession'){$('#ndlg').hidden=false;setTimeout(()=>$('[data-act=ndNew]').focus(),30)}
+  else if(a==='ndCancel')$('#ndlg').hidden=true;
+  else if(a==='ndSave'){$('#ndlg').hidden=true;saveSessionAs()}
+  else if(a==='ndNew'){$('#ndlg').hidden=true;newSession()}
+  else if(a==='loadSession')$('#sessin').click();
+});
+
+/* ---------- files in ---------- */
+async function readFiles(list){let ok=0;for(const f of list){if(addFile(f.name,await f.text()))ok++}
+  if(ok){drawFiles();drawEditor();schedule();status('Loaded '+ok+' file(s)')}}
+$('#filein').addEventListener('change',e=>{readFiles([...e.target.files]);e.target.value=''});
+const dz=$('#drop');
+['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('on')}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,()=>dz.classList.remove('on')));
+dz.addEventListener('drop',e=>{e.preventDefault();readFiles([...e.dataTransfer.files])});
+$('#sessin').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const s=JSON.parse(await f.text());if(!s||!Array.isArray(s.panels))throw new Error('not a session');Object.assign(G,s.G||{});panels=(s.panels||[]).map(p=>({...newPanel(),...migP(p)}));files={};fileSeq=1;
+    const map={};for(const [k,v] of Object.entries(s.files||{})){const id=addFile(v.name,v.text,{...v,restoring:true},true);map[k]=id}
+    panels.forEach(p=>p.series.forEach(x=>{x.file=map[x.file]||''}));G.sname=f.name.replace(/\.json$/i,'');G.ssaved=s.saved||'';sel=0;drawAll();showSess();save();schedule();status('Session loaded: '+f.name)}
+  catch(err){status('Not loaded: '+f.name+' is not a Plot session file',true)}});
+
+/* ---------- export ---------- */
+let dl=null;
+(async()=>{try{if(window.claude?.use)dl=await window.claude.use('downloads')}catch(e){dl=null}})();
+async function saveFile(name,data,mime){
+  if(dl){try{await dl.save({filename:name,data});status('Saved '+name);return}catch(e){if(e?.code==='declined'){status('Download cancelled');return}if(!['unavailable','not_granted','capability_disabled'].includes(e?.code)){status('Could not save: '+(e?.message||e?.code),true);return}}}
+  if(inFrame&&!dl){status('Saving files is blocked in this view. Use the offline file Plot.html.',true);return}
+  try{const b=data instanceof Blob?data:new Blob([data],{type:mime});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);status('Saved '+name)}
+  catch(e){status('Downloads are blocked in this view',true)}
+}
+/* ---------- session save ---------- */
+const cleanName=n=>String(n||'').replace(/\.json$/i,'').replace(/[\\/:*?"<>|]+/g,'_').replace(/^\.+/,'').trim();
+function sessionText(nm){return JSON.stringify({v:1,sessionName:nm,saved:new Date().toISOString(),G:{...G,sname:nm},panels,files:Object.fromEntries(Object.entries(files).map(([k,f])=>[k,{name:f.name,text:f.text,dup:f.dup}]))})}
+const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const canPick=typeof window.showSaveFilePicker==='function'&&!inFrame;
+function saveSessionAs(){
+  const suggested=(cleanName(G.sname)||'plot_session')+'.json';
+  if(!canPick){openSaveBox(suggested);return}
+  let picker;
+  try{picker=window.showSaveFilePicker({id:'plot-session',suggestedName:suggested,types:[{description:'Plot session (.json)',accept:{'application/json':['.json']}}]})}
+  catch(e){openSaveBox(suggested);return}
+  status('Choose a folder and file name in the Save window…');
+  picker.then(async h=>{const nm=h.name.replace(/\.json$/i,'');const w=await h.createWritable();await w.write(new Blob([sessionText(nm)],{type:'application/json'}));await w.close();
+      G.sname=nm;G.ssaved=new Date().toISOString();showSess();save();status('Session saved as '+h.name)})
+   .catch(e=>{if(e&&e.name==='AbortError')status('Save cancelled');else{status('The Save window could not open here: '+(e?.message||e),true);openSaveBox(suggested)}});
+}
+function openSaveBox(suggested){
+  const b=$('#sdlg');b.hidden=false;$('#sdname').value=suggested.replace(/\.json$/i,'');$('#sderr').hidden=true;
+  $('#sdwhy').textContent='The file will be saved in the download folder set in your browser. You can also find it in the browser\'s download list.';
+  setTimeout(()=>{$('#sdname').focus();$('#sdname').select()},30);
+}
+function sdSave(){const nm=$('#sdname').value.trim(),c=cleanName(nm);
+  if(!c){$('#sderr').hidden=false;$('#sdname').focus();return}
+  $('#sdlg').hidden=true;G.sname=c;G.ssaved=new Date().toISOString();showSess();save();saveFile(c+'.json',sessionText(G.sname),'application/json').then(()=>{if(/^Saved /.test($('#status').textContent))status('Saved '+c+'.json — see your browser\'s download list')})}
+const dataURLtoBlob=u=>{const [h,b]=u.split(',');const bin=atob(b);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.match(/:(.*?);/)[1]})};
+function fixForPdf(svg){
+  svg.querySelectorAll('svg svg').forEach(m=>{const vb=(m.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number),h=parseFloat(m.getAttribute('height'));
+    if(/ex$/.test(m.getAttribute('width')||'')&&vb.length===4&&h>0)m.setAttribute('width',(h*vb[2]/vb[3]).toFixed(2));m.removeAttribute('style')});
+  svg.querySelectorAll('text,tspan').forEach(t=>{for(const n of t.childNodes)if(n.nodeType===3)n.nodeValue=n.nodeValue.replace(/\u2212/g,'-')});
+}
+async function doExport(){
+  if(!ready)return;
+  const fig=build(true),{W,H}=fig,sc=G.dpi/96,name=(G.ename||'figure').replace(/[\\/:*?"<>|]+/g,'_'),fmt=G.efmt;
+  status('Rendering '+Math.round(W*sc)+' × '+Math.round(H*sc)+' px…');
+  const ex=document.createElement('div');ex.style.cssText=`position:fixed;left:-99999px;top:0;width:${W}px;height:${H}px`;document.body.appendChild(ex);
+  try{await Plotly.newPlot(ex,fig.data,fig.layout,{staticPlot:true});
+    if(fmt==='png'||fmt==='jpeg'){const u=await Plotly.toImage(ex,{format:fmt,width:W,height:H,scale:sc});await saveFile(`${name}.${fmt==='jpeg'?'jpg':'png'}`,dataURLtoBlob(u))}
+    else if(fmt==='svg'){const u=await Plotly.toImage(ex,{format:'svg',width:W,height:H});await saveFile(name+'.svg',decodeURIComponent(u.split(',')[1]),'image/svg+xml')}
+    else{
+      const {jsPDF}=window.jspdf,w=G.wcm*10,h=G.hcm*10,doc=new jsPDF({unit:'mm',format:[w,h],orientation:w>h?'l':'p'});
+      if(fmt==='pdfr'){const u=await Plotly.toImage(ex,{format:'png',width:W,height:H,scale:sc});doc.addImage(u,'PNG',0,0,w,h,undefined,'FAST')}
+      else{const u=await Plotly.toImage(ex,{format:'svg',width:W,height:H});const txt=decodeURIComponent(u.split(',')[1]);
+        const host=document.createElement('div');host.style.cssText='position:fixed;left:-99999px;top:0';host.innerHTML=txt;document.body.appendChild(host);
+        const svg=host.querySelector('svg');fixForPdf(svg);try{await (doc.svg?doc.svg(svg,{x:0,y:0,width:w,height:h}):window.svg2pdf.svg2pdf(svg,doc,{x:0,y:0,width:w,height:h}))}finally{host.remove()}}
+      await saveFile(name+'.pdf',doc.output('blob'));
+    }
+  }catch(e){console.error(e);status('Export failed: '+(e.message||e)+(fmt==='pdf'?' — try PDF (raster)':''),true)}
+  finally{try{Plotly.purge(ex)}catch(e){}ex.remove()}
+}
+
+/* ---------- persistence + sample ---------- */
+function save(){try{const fs=Object.fromEntries(Object.entries(files).map(([k,f])=>[k,{name:f.name,text:f.text,dup:f.dup}]));
+  let s=JSON.stringify({G,panels,sel,files:fs});if(s.length>2e6)s=JSON.stringify({G,panels,sel,files:{}});localStorage.setItem('plotdash-v1',s)}catch(e){}}
+function restore(){try{const s=JSON.parse(localStorage.getItem('plotdash-v1')||'null');if(!s)return false;Object.assign(G,s.G);panels=s.panels.map(p=>({...newPanel(),...migP(p)}));sel=s.sel||0;
+  const map={};for(const [k,v] of Object.entries(s.files||{}))map[k]=addFile(v.name,v.text,{...v,restoring:true},true);panels.forEach(p=>p.series.forEach(x=>{x.file=map[x.file]||''}));return true}catch(e){return false}}
+function newSession(){
+  Object.assign(G,JSON.parse(JSON.stringify(G0)));files={};fileSeq=1;panels=[];sel=0;fitPanels();
+  drawAll();showSess();save();schedule();status('New session started. Load your data files in section 2.');
+}
+function sample(){
+  let a='# T(K)  M(emu/g)  dM  chi_inv\n';for(let T=2;T<=300;T+=7){const M=T<120?2.4*Math.sqrt(Math.max(0,1-(T/120)**2))+0.35:30/(T-95);const d=0.03+0.02*Math.cos(T);a+=`${T} ${M.toFixed(4)} ${Math.abs(d).toFixed(4)} ${(1/M).toFixed(4)}\n`}
+  let b='E(eV),DOS_up,DOS_dn\n';for(let E=-6;E<=4.001;E+=0.05){const g=(c,w)=>Math.exp(-(((E-c)/w)**2));b+=`${E.toFixed(2)},${(2*g(-2,.6)+1.2*g(1,.4)+.3).toFixed(4)},${(-(1.5*g(-1.4,.7)+1.6*g(1.6,.4)+.3)).toFixed(4)}\n`}
+  const f1=addFile('sample_MvsT.dat',a),f2=addFile('sample_DOS.csv',b);
+  panels=[newPanel(),newPanel(),newPanel(),newPanel()];
+  Object.assign(panels[0],{xl:'$T$ (K)',yl:'$M$ (emu g$^{-1}$)',series:[{...newSeries(0),file:f1,x:1,y:2,ey:3,name:'',mode:'lines+markers'}]});
+  Object.assign(panels[1],{xl:'$T$ (K)',yl:'$\\chi^{-1}$ (arb. units)',series:[{...newSeries(2),file:f1,x:1,y:4,sym:'square',open:true,mode:'markers'}]});
+  Object.assign(panels[2],{xl:'$E - E_F$ (eV)',yl:'DOS (states/eV)',series:[{...newSeries(1),file:f2,x:1,y:2,mode:'lines',name:'spin $\\uparrow$'},{...newSeries(2),file:f2,x:1,y:3,mode:'lines',dash:'dash',name:'spin $\\downarrow$'}]});
+  Object.assign(panels[3],{xl:'$T$ (K)',yl:'$M$ (emu g$^{-1}$)',ylog:true,series:[{...newSeries(3),file:f1,x:1,y:2,sym:'diamond',mode:'markers',name:'log scale'}]});
+  status('Showing sample data — load your own files in step 2');
+}
+
+FONTS.forEach(f=>{const o=document.createElement('option');o.value=o.textContent=f;document.querySelector('[data-k="G.font"]').appendChild(o)});
+if(!restore())sample();fitPanels();drawAll();showSess();
+const boot=async()=>{
+  if(!window.Plotly){gd.innerHTML='<p class="wait">The plotting library could not load. Check your connection and reload.</p>';return}
+  try{if(window.MathJax?.startup?.promise)await window.MathJax.startup.promise}catch(e){}
+  gd.innerHTML='';ready=true;render();
+};
+if(document.readyState==='complete')boot();else window.addEventListener('load',boot);
+}
+</script>
+</body>
+</html>

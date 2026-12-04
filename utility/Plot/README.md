@@ -52,10 +52,11 @@ The controls are on the left. Your figure is drawn on the right and updates as y
 
 | Version | How to open | Needs internet? |
 |---|---|---|
+| **Website** | Open **https://etherplot.github.io** | Yes |
 | **Offline file** `Plot.html` | Double-click it. It opens in your web browser. | No |
-| **Online page** | Open the Plot link on claude.ai. | Yes |
+| **Online file** `Plot_online.html` | Double-click it. Same as the website, but from your own copy. | Yes |
 
-Both versions have the same features. **Chrome or Edge** is recommended, because there you can choose the folder when you save a session (see section 9).
+All three have the same features. `Plot_online.html` and the website load their plotting tools from the internet (your browser keeps them after the first time). `Plot.html` has everything inside, so it also works without internet, but it is larger (about 2.8 MB instead of 55 KB). **Chrome or Edge** is recommended, because there you can choose the folder when you save a session (see section 9).
 
 > The first time you open Plot, it shows **sample data** so you can see how everything works.
 > When you load your own files, you can remove the sample files with the **Remove** button.
@@ -269,11 +270,11 @@ The file is saved as `Fig3_magnetisation_U4.json`. If you click **Cancel**, noth
 Because Chrome and Edge write the file straight into the folder you chose, it does **not** appear in the browser's download list.
 Next time you click **Save session**, the window opens in the **same folder you used last time** and suggests the last name you used.
 
-> **The Save window needs Chrome or Edge with the offline file `Plot.html`.** Browsers only allow this window there.
+> **The Save window needs Chrome or Edge.** It works on the website and with both files. Firefox and Safari do not have it.
 
-### In other browsers, or on the online page
+### In Firefox and Safari
 
-In **Firefox, Safari**, or on the **online Plot page** (which is shown inside claude.ai), the browser does not allow a Save window. Plot then shows a small **Save session** box instead:
+In **Firefox and Safari**, the browser does not allow a Save window. Plot then shows a small **Save session** box instead:
 
 1. Type a **file name**.
 2. Click **Save**, or press **Enter**.
@@ -335,7 +336,9 @@ Put maths between **dollar signs** `$ … $`. Text outside the dollars stays nor
 
 - **Without dollar signs**, the label is plain text. You can still use `x<sup>2</sup>` for a superscript and `x<sub>i</sub>` for a subscript.
 - The **B** and **I** buttons also work with LaTeX labels.
-- **Legend names** can use LaTeX too.
+- **Legend names** and **reference-line labels** can use LaTeX too.
+- LaTeX parts are drawn at the same size as plain text, so labels and legends that mix both look even.
+- Dollar signs must come in pairs. A text with a single `$` (for example `price $5`) is shown as plain text.
 
 ---
 
@@ -353,7 +356,7 @@ Put maths between **dollar signs** `$ … $`. Text outside the dollars stays nor
 **Known limits**
 
 - The browser does **not** show the folder or full path of a loaded data file. Use the **#numbers** to tell same-name files apart.
-- Choosing the save folder works in **Chrome and Edge** with the offline file `Plot.html`. Other browsers and the online page save to Downloads.
+- Choosing the save folder works in **Chrome and Edge**. Firefox and Safari save to the download folder.
 - Exports can only use fonts that are **installed on your computer**.
 - Curves with more than 1,500 points are drawn with your graphics card in the preview, so the page stays fast with tens of thousands of points. Exported files are still drawn normally and stay sharp (vector PDF and SVG).
 - With very many points, a vector PDF or SVG becomes large (for example about 17 MB for 4 × 10,000 points with markers). For such data use **Line only**, or export as **PNG**.
@@ -368,4 +371,5 @@ Put maths between **dollar signs** `$ … $`. Text outside the dollars stays nor
 | A curve does not appear | Check the **File**, **X col** and **Y col**, and that **show** is ticked. |
 | Log axis is empty | A log scale cannot show zero or negative values. |
 | Wrong font in vector PDF | Use Times New Roman, Arial/Helvetica or Courier, or export as PNG / raster PDF. |
-| Save session shows a small box, not a folder window | You are using Firefox, Safari or the online page. Use the offline file `Plot.html` in Chrome or Edge to choose a folder. |
+| Save session shows a small box, not a folder window | You are using Firefox or Safari. Use Chrome or Edge to choose a folder. |
+| Plot shows "The plotting library could not load" | `Plot_online.html` and the website need internet. Without internet, use `Plot.html`. |
