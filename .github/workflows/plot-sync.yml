@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out ETHER
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Build offline Plot.html
         run: python3 utility/Plot/build/build_offline.py
@@ -52,7 +52,7 @@ jobs:
           fi
 
       - name: Check out the website repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: ${{ env.WEBSITE_REPO }}
           token: ${{ secrets.ETHERPLOT_TOKEN }}
