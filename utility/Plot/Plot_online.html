@@ -49,6 +49,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 .chk input{width:16px;height:16px;accent-color:var(--acc)}
 button{background:var(--field);border:1px solid var(--line);border-radius:4px;height:32px;padding:0 10px;cursor:pointer}
 button:hover{border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}button:disabled:hover{border-color:var(--line)}
 button.newbtn{display:block;width:100%;height:46px;margin:0;background:#1565c0;border:1px solid #1565c0;color:#fff;font:600 16px Inter,system-ui,sans-serif;border-radius:6px}
 button.newbtn:hover{background:#0d4fa3;border-color:#0d4fa3}
 button.newbtn:focus-visible{outline:3px solid #90caf9;outline-offset:2px}
@@ -64,7 +65,8 @@ button.tg[aria-pressed=true]{background:var(--ink);color:var(--panel)}
 .card h4{margin:0;font:600 13px Inter;display:flex;justify-content:space-between;align-items:center;gap:6px}
 .card h4 span{display:flex;gap:4px}.card h4 button{height:26px;font-size:12px}
 .sub5{margin:16px 0 0;padding-top:10px;border-top:1px solid var(--line);font:600 13px Inter;display:flex;justify-content:space-between;align-items:center;gap:6px}
-.sub5 span{display:flex;gap:4px}.sub5 button{height:26px;font-size:12px}
+.sub5 span{display:flex;gap:4px}
+.tlrow{grid-template-columns:auto minmax(0,1fr) auto;align-items:end}.tg2{display:flex;gap:4px}.sub5 button{height:26px;font-size:12px}
 .files{margin:8px 0 0;padding:0;list-style:none}
 .files li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}
 .files small{display:block;color:var(--mute);overflow-wrap:anywhere}
@@ -91,7 +93,14 @@ main{display:flex;flex-direction:column;min-height:0}
 .bar .sp{flex:1}
 #status{font-size:13px;color:var(--mute)}#status.err{color:var(--acc)}
 .stage{flex:1;overflow:auto;padding:24px;display:flex;align-items:flex-start;justify-content:center}
-.paper{background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.2),0 12px 40px rgba(0,0,0,.18);flex:none}
+.readout{position:absolute;left:12px;bottom:10px;z-index:20;font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 10px;pointer-events:none;max-width:calc(100% - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.readout:empty{display:none}
+main{position:relative}
+.readout b{color:var(--acc);font-weight:600}
+button[aria-pressed=true]#measureBtn{background:var(--acc);border-color:var(--acc);color:#fff}
+#mlayer{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:5}
+#plot.measuring .nsewdrag{cursor:crosshair!important}
+.paper{position:relative;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.2),0 12px 40px rgba(0,0,0,.18);flex:none}
 .wait{color:var(--mute);padding:40px;font-size:15px}
 @media(max-width:900px){body{overflow:auto}.app{grid-template-columns:1fr;height:auto}aside{border-right:0;overflow:visible;order:2}main{order:1;height:70vh}
 input[type=text],input[type=number],select{font-size:16px;height:40px}button{height:40px}}
@@ -226,10 +235,13 @@ input[type=text],input[type=number],select{font-size:16px;height:40px}button{hei
   <div class="bar">
     <strong id="figinfo" style="font-family:'Inter Tight'"></strong><span id="sessinfo"></span>
     <span id="status"></span><span class="sp"></span>
+    <button data-act="measure" id="measureBtn" aria-pressed="false" title="Click two points in a graph to measure Δx and Δy (Esc to stop)">Measure</button>
+    <button data-act="undo" id="undoBtn" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
+    <button data-act="redo" id="redoBtn" title="Redo (Ctrl+Y or Ctrl+Shift+Z)" disabled>↷ Redo</button>
     <button data-act="fit" id="fitbtn" aria-pressed="true">Fit to window</button>
     <button class="pri" data-act="export">Export</button>
   </div>
-  <div class="stage" id="stage"><div id="zoomwrap"><div class="paper"><div id="plot"><p class="wait">Loading the plotting engine…</p></div></div></div></div>
+  <div class="readout" id="readout" aria-live="off"></div><div class="stage" id="stage"><div id="zoomwrap"><div class="paper"><svg id="mlayer" aria-hidden="true"></svg><div id="plot"><p class="wait">Loading the plotting engine…</p></div></div></div></div>
 </main>
 </div>
 
@@ -286,7 +298,7 @@ const G={rows:2,cols:2,wcm:17.8,hcm:12,hgap:0.1,vgap:0.14,share:false,ml:62,mr:1
 const G0=JSON.parse(JSON.stringify(G));
 let panels=[], sel=0;
 
-const newSeries=(i=0)=>({file:Object.keys(files)[0]||'',x:1,y:2,ey:0,ex:0,name:'',mode:'lines+markers',dash:'solid',sym:'circle',open:false,ms:6,lw:1.5,color:PALETTE[i%PALETTE.length],xs:1,ys:1,on:true});
+const newSeries=(i=0)=>({file:Object.keys(files)[0]||'',x:1,y:2,ey:0,ex:0,name:'',mode:'lines+markers',dash:'solid',sym:'circle',open:false,ms:6,lw:1.5,color:PALETTE[i%PALETTE.length],xs:1,ys:1,on:true,txt:'',tpos:'tl',tx:0.5,ty:0.5,tsz:9,tcur:true,tcol:'#000000',tb:false,ti:false});
 const newRef=(d='v')=>({dir:d,pos:0,dash:'dash',lw:1,color:'#7f7f7f',label:'',behind:true,on:true});
 const newPanel=()=>({xl:'x',yl:'y',xb:false,xi:false,yb:false,yi:false,xls:10,yls:10,xts:9,yts:9,xmin:'',xmax:'',ymin:'',ymax:'',xlog:false,ylog:false,xdt:'',ydt:'',leg:true,legPos:'tr',lx:0.95,ly:0.95,xo:0,yo:0,series:[newSeries()],refs:[]});
 function migP(p){p=p||{};const ss=p.series||[];
@@ -364,6 +376,9 @@ function legendLabel(t){t=String(t??'');
   const parts=t.split('$');let out='';
   for(let k=0;k<parts.length;k++){if(k%2){const r=texToPlain(parts[k]);if(r===null)return fmtLabel(t,false,false);out+=r}else out+=parts[k]}
   return out}
+function richLabel(t,b,it,math){t=String(t??'');
+  if(math||!t.includes('$')||(t.split('$').length-1)%2)return fmtLabel(t,b,it);
+  let r=legendLabel(t);if(r.startsWith('$'))return fmtLabel(t,b,it);if(it)r='<i>'+r+'</i>';if(b)r='<b>'+r+'</b>';return r}
 function fmtLabel(t,b,it){
   t=String(t??'');if(!t.trim())return '';
   if(t.includes('$')&&(t.split('$').length-1)%2===0){
@@ -414,7 +429,7 @@ function build(forExport,mathLegend){
   const PWpx=W-G.ml-G.mr,PHpx=H-G.mt-G.mb;
   const font=fontFam();
   const layout={width:W,height:H,margin:{l:G.ml,r:G.mr,t:G.mt,b:G.mb,pad:0},paper_bgcolor:'#fff',plot_bgcolor:'#fff',
-    font:{family:font,color:'#000',size:9*PT},showlegend:true,annotations:[],shapes:[],hovermode:'closest'};
+    font:{family:font,color:'#000',size:9*PT},showlegend:true,annotations:[],shapes:[],hovermode:'closest',dragmode:(!forExport&&measuring)?false:'zoom'};
   const data=[];let pts=0;
   for(let i=0;i<n;i++){
     const pn=panels[i],r=Math.floor(i/C),c=i%C,k=i?String(i+1):'';
@@ -435,7 +450,7 @@ function build(forExport,mathLegend){
       const t={type:(!forExport&&X.length>GL_MIN)?'scattergl':'scatter',x:X,y:Y,mode:s.mode,name:mathLegend?fmtLabel(name,false,false):legendLabel(name),xaxis:'x'+k,yaxis:'y'+k,
         line:{color:s.color,width:s.lw*PT,dash:s.dash},
         marker:{symbol:s.sym+(s.open?'-open':''),size:s.ms,color:s.color,line:{color:s.color,width:Math.max(1,s.lw*PT*0.7)}},
-        showlegend:pn.leg&&!!s.name,legend:lg,hovertemplate:'%{x}, %{y}<extra>'+esc(name)+'<br>'+esc(fTag(f))+'</extra>'};
+        showlegend:pn.leg&&!!s.name,legend:lg,hovertemplate:'%{x}, %{y}<extra>'+(name.includes('$')?legendLabel(name).replace(/\$/g,''):esc(name))+'<br>'+esc(fTag(f))+'</extra>'};
       if(ey)t.error_y={type:'data',array:EY,visible:true,color:s.color,thickness:Math.max(0.75,s.lw*PT*0.75),width:G.cap};
       if(ex)t.error_x={type:'data',array:EX,visible:true,color:s.color,thickness:Math.max(0.75,s.lw*PT*0.75),width:G.cap};
       if(t.showlegend)anyLeg=true;data.push(t);
@@ -464,6 +479,18 @@ function build(forExport,mathLegend){
       if(pos==='custom'){const lx=Math.min(1,Math.max(0,+pn.lx||0)),ly=Math.min(1,Math.max(0,+pn.ly||0));
         Object.assign(L,{x:x0+lx*(x1-x0),y:y0+ly*(y1-y0),xanchor:lx<1/3?'left':lx>2/3?'right':'center',yanchor:ly<1/3?'bottom':ly>2/3?'top':'middle'})}
       layout[lg]=L;}
+    {const stack={};pn.series.forEach(s=>{if(!s.on||!String(s.txt||'').trim())return;
+      const pos=s.tpos||'tl',sz=(+s.tsz||9)*PT,col=s.tcur!==false?safeHex(s.color):safeHex(s.tcol),ox=6/PWpx,oy=5/PHpx;
+      const n=stack[pos]||0;stack[pos]=n+1;let dy=n*sz*1.45/PHpx;
+      if(G.letters&&G.lpos===pos+'-in')dy+=G.lsize*PT*1.45/PHpx; // keep clear of the panel letter
+      const a={text:richLabel(s.txt,!!s.tb,!!s.ti,mathLegend),showarrow:false,xref:'paper',yref:'paper',font:{size:sz,color:col}};
+      if(pos==='tl')Object.assign(a,{x:x0+ox,y:y1-oy-dy,xanchor:'left',yanchor:'top'});
+      else if(pos==='tr')Object.assign(a,{x:x1-ox,y:y1-oy-dy,xanchor:'right',yanchor:'top'});
+      else if(pos==='bl')Object.assign(a,{x:x0+ox,y:y0+oy+dy,xanchor:'left',yanchor:'bottom'});
+      else if(pos==='br')Object.assign(a,{x:x1-ox,y:y0+oy+dy,xanchor:'right',yanchor:'bottom'});
+      else{const tx=Math.min(1,Math.max(0,+s.tx||0)),ty=Math.min(1,Math.max(0,+s.ty||0));
+        Object.assign(a,{x:x0+tx*(x1-x0),y:y0+ty*(y1-y0),xanchor:tx<1/3?'left':tx>2/3?'right':'center',yanchor:ty<1/3?'bottom':ty>2/3?'top':'middle'})}
+      layout.annotations.push(a)})}
     if(G.letters){const ox=6/PWpx,oy=5/PHpx,p=G.lpos;
       const a={text:G.lbold?`<b>${letter(i)}</b>`:letter(i),showarrow:false,xref:'paper',yref:'paper',font:{size:G.lsize*PT,color:'#000'}};
       if(p==='tl-in')Object.assign(a,{x:x0+ox,y:y1-oy,xanchor:'left',yanchor:'top'});
@@ -475,18 +502,84 @@ function build(forExport,mathLegend){
   }
   lastPts=pts;return {data,layout,W,H};
 }
+/* ---------- zoom/pan become axis ranges (visible, exported, undoable) ---------- */
+const rnd=v=>String(+(+v).toPrecision(6));
+function onRelayout(ev){let changed=false;
+  for(const k of Object.keys(ev||{})){const m=k.match(/^([xy])axis(\d*)\.(autorange|range(\[[01]\])?)$/);if(!m)continue;
+    const i=m[2]?+m[2]-1:0,ax=m[1],pn=panels[i];if(!pn)continue;
+    if(m[3]==='autorange'){if(ev[k]){pn[ax+'min']='';pn[ax+'max']='';changed=true}continue}
+    const r=gd._fullLayout[ax+'axis'+(m[2]||'')].range;if(!r)continue;
+    const lo=pn[ax+'log']?10**r[0]:r[0],hi=pn[ax+'log']?10**r[1]:r[1];
+    pn[ax+'min']=rnd(Math.min(lo,hi));pn[ax+'max']=rnd(Math.max(lo,hi));changed=true}
+  if(changed){if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#editor'))document.activeElement.blur();drawEditor();schedule()}}
+/* ---------- cursor read-out and measuring (screen only, never exported) ---------- */
+let measuring=false,mA=null,mB=null;
+const fmtv=v=>{if(!isFinite(v))return '–';const a=Math.abs(v);return a!==0&&(a>=1e5||a<1e-3)?v.toExponential(3).replace('-','−'):String(+v.toPrecision(5)).replace('-','−')};
+function axesOf(i){const L=gd._fullLayout,k=i?String(i+1):'';return L?[L['xaxis'+k],L['yaxis'+k]]:[null,null]}
+function locate(e){const L=gd._fullLayout;if(!L||!L.xaxis)return null;const r=gd.getBoundingClientRect(),z=r.width/L.width;
+  const px=(e.clientX-r.left)/z,py=(e.clientY-r.top)/z;
+  for(let i=0;i<G.rows*G.cols;i++){const [xa,ya]=axesOf(i);if(!xa||!ya)continue;
+    if(px>=xa._offset&&px<=xa._offset+xa._length&&py>=ya._offset&&py<=ya._offset+ya._length)
+      return {i,x:xa.p2d(px-xa._offset),y:ya.p2d(py-ya._offset)}}
+  return null}
+const pLetter=i=>'('+String.fromCharCode(97+i)+')';
+function measureText(){if(!mA)return '';if(!mB)return ` · <b>first point set</b>, click a second point in ${pLetter(mA.i)}`;
+  return ` · <b>Δx = ${fmtv(mB.x-mA.x)}</b>  <b>Δy = ${fmtv(mB.y-mA.y)}</b>`}
+function showReadout(p){const el=$('#readout');
+  el.innerHTML=(p?`${pLetter(p.i)} x = ${fmtv(p.x)}  y = ${fmtv(p.y)}`:'')+(measuring?measureText():'')}
+function drawMeasure(){const svg=$('#mlayer');if(!svg)return;const L=gd._fullLayout;
+  if(!measuring||!mA||!L||!L.xaxis){svg.innerHTML='';return}
+  svg.setAttribute('width',L.width);svg.setAttribute('height',L.height);
+  const [xa,ya]=axesOf(mA.i);if(!xa||!ya){svg.innerHTML='';return}
+  const P=q=>[xa._offset+xa.c2p(q.x),ya._offset+ya.c2p(q.y)],a=P(mA);
+  let h=`<circle cx="${a[0]}" cy="${a[1]}" r="4" fill="#e8251a" stroke="#fff" stroke-width="1.5"/>`;
+  if(mB){const b=P(mB);h=`<path d="M${a[0]} ${a[1]}H${b[0]}V${b[1]}" fill="none" stroke="#e8251a" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#e8251a" stroke-width="1.5"/>`+h+`<circle cx="${b[0]}" cy="${b[1]}" r="4" fill="#e8251a" stroke="#fff" stroke-width="1.5"/>`}
+  svg.innerHTML=h}
+function setMeasuring(on){measuring=on;mA=mB=null;const b=$('#measureBtn');b.setAttribute('aria-pressed',on);gd.classList.toggle('measuring',on);
+  drawMeasure();showReadout(null);render();if(on)status('Measure: click a point, then a second point in the same graph. Esc to stop.')}
+gd.addEventListener('mousemove',e=>showReadout(locate(e)));
+gd.addEventListener('mouseleave',()=>showReadout(null));
+let mDown=null;
+gd.addEventListener('pointerdown',e=>{mDown=[e.clientX,e.clientY]},true);
+gd.addEventListener('click',e=>{if(!measuring||!mDown)return;const moved=Math.hypot(e.clientX-mDown[0],e.clientY-mDown[1]);mDown=null;if(moved>4)return;
+  const p=locate(e);if(!p)return;if(!mA||mB||mA.i!==p.i){mA=p;mB=null}else mB=p;drawMeasure();showReadout(p)},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&measuring&&$('#cpop').hidden)setMeasuring(false)});
+/* ---------- undo / redo ---------- */
+let hist=[],hpos=-1,restoring=false,histT=null,histFresh=false;
+const snap=()=>JSON.stringify({G,panels,sel});
+function histPush(){clearTimeout(histT);histT=null;if(restoring)return;if(histFresh){hist=[];hpos=-1;histFresh=false}const s=snap();if(hist[hpos]===s)return;
+  hist=hist.slice(0,hpos+1);hist.push(s);if(hist.length>200)hist.shift();hpos=hist.length-1;histButtons()}
+function histSoon(){clearTimeout(histT);histT=setTimeout(histPush,450)}
+function histButtons(){const u=$('#undoBtn'),r=$('#redoBtn');if(u)u.disabled=hpos<=0;if(r)r.disabled=hpos>=hist.length-1}
+function histReset(){hist=[];hpos=-1;histPush()}
+async function histGo(d){if(histT)histPush();const j=hpos+d;if(j<0||j>=hist.length)return;hpos=j;histButtons();
+  const o=JSON.parse(hist[j]);restoring=true;
+  for(const k of Object.keys(G))if(!(k in o.G))delete G[k];Object.assign(G,o.G);panels=o.panels;sel=Math.min(o.sel||0,panels.length-1);
+  fitPanels();drawAll();showSess();try{clearTimeout(rt);await render()}finally{restoring=false}
+  status(d<0?'Undone':'Redone')}
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key.toLowerCase();
+  if(k!=='z'&&k!=='y')return;const t=e.target;
+  if(t&&(t.isContentEditable||(t.tagName==='INPUT'&&!['checkbox','radio','button','file'].includes(t.type))||t.tagName==='TEXTAREA'))return; // native undo while typing
+  e.preventDefault();histGo(k==='y'||e.shiftKey?1:-1)});
 async function render(){
   if(!ready)return;
   try{const {data,layout,W,H}=build();
     await Plotly.react(gd,data,layout,{displaylogo:false,responsive:false,modeBarButtonsToRemove:['toImage','select2d','lasso2d']});
-    $('#figinfo').textContent=`${G.rows}×${G.cols} · ${G.wcm} × ${G.hcm} cm`;applyFit();saveSoon();
+    if(!gd._plotHooked){gd._plotHooked=true;gd.on('plotly_relayout',onRelayout)}
+    $('#figinfo').textContent=`${G.rows}×${G.cols} · ${G.wcm} × ${G.hcm} cm`;applyFit();saveSoon();histSoon();
+    if(typeof drawMeasure==='function')drawMeasure();
   }catch(e){status('Plot error: '+e.message,true);console.error(e)}
 }
 const schedule=()=>{clearTimeout(rt);rt=setTimeout(render,lastPts>20000?350:120)};
 const saveSoon=()=>{clearTimeout(svT);svT=setTimeout(save,1500)};
 window.addEventListener('pagehide',()=>{if(svT){clearTimeout(svT);svT=null;save()}});
+let viewScale=1;
 function applyFit(){const st=$('#stage'),W=cm2px(G.wcm),H=cm2px(G.hcm);
-  const z=fit?Math.min(4,(st.clientWidth-48)/W,(st.clientHeight-48)/H):1;$('#zoomwrap').style.zoom=Math.max(0.2,z).toFixed(3)}
+  const z=Math.max(0.2,fit?Math.min(4,(st.clientWidth-48)/W,(st.clientHeight-48)/H):1);
+  /* scale with a CSS transform (Plotly maps the pointer correctly through transforms, not through CSS zoom) */
+  const zw=$('#zoomwrap'),pp=zw.querySelector('.paper');zw.style.width=(W*z)+'px';zw.style.height=(H*z)+'px';zw.style.flex='none';
+  pp.style.transformOrigin='0 0';pp.style.transform=`scale(${z.toFixed(4)})`;pp.style.width=W+'px';pp.style.height=H+'px';viewScale=z}
 new ResizeObserver(()=>applyFit()).observe($('#stage'));
 
 /* ---------- UI ---------- */
@@ -550,7 +643,17 @@ function drawEditor(){
     <label class="f">Y error<select data-k="S${i}.ey">${colOpts(s.file,s.ey,1)}</select></label><label class="f">X error<select data-k="S${i}.ex">${colOpts(s.file,s.ex,1)}</select></label></div>
     <div class="row" style="--n:3"><label class="f">Draw<select data-k="S${i}.mode">${opt(s.mode,MODES)}</select></label><label class="f">Line type<select data-k="S${i}.dash">${opt(s.dash,DASH)}</select></label><label class="f">Line width (pt)<input type="number" step="0.25" min="0" data-k="S${i}.lw" value="${s.lw}"></label></div>
     <div class="row" style="--n:4"><label class="f">Point type<select data-k="S${i}.sym">${opt(s.sym,SYM)}</select></label><label class="f">Point size<input type="number" min="1" data-k="S${i}.ms" value="${s.ms}"></label><label class="chk"><input type="checkbox" data-k="S${i}.open"${s.open?' checked':''}>hollow</label><label class="f">Colour${swatch(`S${i}.color`,s.color)}</label></div>
-    <div class="row"><label class="f">X scale<input type="number" step="any" data-k="S${i}.xs" value="${s.xs}"></label><label class="f">Y scale<input type="number" step="any" data-k="S${i}.ys" value="${s.ys}"></label></div></div>`});
+    <div class="row"><label class="f">X scale<input type="number" step="any" data-k="S${i}.xs" value="${s.xs}"></label><label class="f">Y scale<input type="number" step="any" data-k="S${i}.ys" value="${s.ys}"></label></div>
+    <h5 class="sub5">Text label</h5>
+    <div class="row" style="--n:1"><label class="f">Text (optional; LaTeX works)<input type="text" data-k="S${i}.txt" value="${esc(s.txt||'')}" placeholder="e.g. $T_N$ = 120 K"></label></div>
+    <div class="row" style="--n:4"><label class="f">Position<select data-k="S${i}.tpos" id="tpos${i}">${opt(s.tpos||'tl',[['tl','Top left'],['tr','Top right'],['bl','Bottom left'],['br','Bottom right'],['custom','Custom (x, y)']])}</select></label>
+    <label class="f">x (0–1)<input type="number" min="0" max="1" step="0.01" data-k="S${i}.tx" value="${s.tx??0.5}"></label>
+    <label class="f">y (0–1)<input type="number" min="0" max="1" step="0.01" data-k="S${i}.ty" value="${s.ty??0.5}"></label>
+    <label class="f">Size (pt)<input type="number" min="4" step="0.5" data-k="S${i}.tsz" value="${s.tsz||9}"></label></div>
+    <div class="row tlrow"><label class="chk"><input type="checkbox" data-k="S${i}.tcur"${s.tcur!==false?' checked':''}>Curve colour</label>
+    <label class="f">Text colour${swatch(`S${i}.tcol`,s.tcur!==false?s.color:(s.tcol||s.color))}</label>
+    <span class="tg2"><button class="tg" data-tog="S${i}.tb" aria-pressed="${!!s.tb}" title="Bold"><b>B</b></button><button class="tg" data-tog="S${i}.ti" aria-pressed="${!!s.ti}" title="Italic"><i>I</i></button></span></div>
+    <p class="hint">Typing x or y switches to Custom (0 = left/bottom, 1 = right/top of this graph).</p></div>`});
   h+=`<div class="row"><button data-act="addS">+ Add series to (${String.fromCharCode(97+sel)})</button><button data-act="clearP">Reset panel</button></div>`;
   $('#editor').innerHTML=h;
 }
@@ -574,7 +677,8 @@ function rgb2hsv(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.mi
   if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return [h,mx?d/mx:0,mx]}
 function cpGetVal(k){const [sc,key]=k.split('.');const o=sc[0]==='L'?panels[sel].refs[+sc.slice(1)]:panels[sel].series[+sc.slice(1)];return o?o[key]:'#000000'}
 function cpSetVal(k,c){const [sc,key]=k.split('.');const o=sc[0]==='L'?panels[sel].refs[+sc.slice(1)]:panels[sel].series[+sc.slice(1)];if(!o)return;
-  o[key]=c;if(cpBtn){cpBtn.querySelector('span').style.background=c;cpBtn.setAttribute('aria-label',`Colour ${c}, click to change`)}schedule()}
+  o[key]=c;if(key==='tcol'){o.tcur=false;const cb=document.querySelector(`[data-k="${sc}.tcur"]`);if(cb)cb.checked=false}
+  if(cpBtn){cpBtn.querySelector('span').style.background=c;cpBtn.setAttribute('aria-label',`Colour ${c}, click to change`)}schedule()}
 function cpFill(id,list){$(id).innerHTML=list.map(c=>`<button type="button" data-cp="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}
 function cpMark(){const cur=safeHex(cpGetVal(cpKey));document.querySelectorAll('#cpop [data-cp]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cp.toLowerCase()===cur))}
 function cpOpen(btn){cpBtn=btn;cpKey=btn.dataset.ck;const pop=$('#cpop');
@@ -627,7 +731,10 @@ function setVal(el){
     if(key==='lx'||key==='ly'){v=Math.min(1,Math.max(0,v));panels[sel].legPos='custom';const ls=$('#legPosSel');if(ls)ls.value='custom'}
     panels[sel][key]=v}
   else if(/^L\d+$/.test(scope)){const L=panels[sel].refs[+scope.slice(1)];L[key]=v;if(key==='dir')drawEditor()}
-  else{const s=panels[sel].series[+scope.slice(1)];s[key]=v;
+  else{const s=panels[sel].series[+scope.slice(1)];
+    if(key==='tx'||key==='ty'){v=Math.min(1,Math.max(0,v));s.tpos='custom';const ps=document.getElementById('tpos'+scope.slice(1));if(ps)ps.value='custom'}
+    if(key==='tcur'){const sw=document.querySelector(`[data-ck="${scope}.tcol"] span`);if(sw)sw.style.background=safeHex(v?s.color:(s.tcol||s.color))}
+    s[key]=v;
     if(key==='file'){const nc=files[v]?.cols.length||0;if(s.x>nc)s.x=1;if(s.y>nc)s.y=Math.min(2,nc);if(s.ey>nc)s.ey=0;if(s.ex>nc)s.ex=0;drawEditor()}}
   schedule();
 }
@@ -642,7 +749,7 @@ $('#preset').addEventListener('change',e=>{if(!e.target.value)return;const [w,h]
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tog],[data-act]');if(!t)return;
-  if(t.dataset.tog){const k=t.dataset.tog.slice(2);panels[sel][k]=!panels[sel][k];t.setAttribute('aria-pressed',panels[sel][k]);schedule();return}
+  if(t.dataset.tog){const [sc,k]=t.dataset.tog.split('.'),o=sc==='P'?panels[sel]:panels[sel].series[+sc.slice(1)];if(!o)return;o[k]=!o[k];t.setAttribute('aria-pressed',o[k]);schedule();return}
   const a=t.dataset.act,i=+t.dataset.i,p=panels[sel];
   if(a==='pick'){sel=i;drawPicker();drawEditor()}
   else if(a==='addS'){p.series.push(newSeries(p.series.length));drawEditor();schedule()}
@@ -665,6 +772,9 @@ document.addEventListener('click',e=>{
   else if(a==='ndCancel')$('#ndlg').hidden=true;
   else if(a==='ndSave'){$('#ndlg').hidden=true;saveSessionAs()}
   else if(a==='ndNew'){$('#ndlg').hidden=true;newSession()}
+  else if(a==='undo')histGo(-1);
+  else if(a==='measure')setMeasuring(!measuring);
+  else if(a==='redo')histGo(1);
   else if(a==='loadSession')$('#sessin').click();
 });
 
@@ -679,7 +789,7 @@ dz.addEventListener('drop',e=>{e.preventDefault();readFiles([...e.dataTransfer.f
 $('#sessin').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const s=JSON.parse(await f.text());if(!s||!Array.isArray(s.panels))throw new Error('not a session');Object.assign(G,s.G||{});panels=(s.panels||[]).map(p=>({...newPanel(),...migP(p)}));files={};fileSeq=1;
     const map={};for(const [k,v] of Object.entries(s.files||{})){const id=addFile(v.name,v.text,{...v,restoring:true},true);map[k]=id}
-    panels.forEach(p=>p.series.forEach(x=>{x.file=map[x.file]||''}));G.sname=f.name.replace(/\.json$/i,'');G.ssaved=s.saved||'';sel=0;drawAll();showSess();save();schedule();status('Session loaded: '+f.name)}
+    panels.forEach(p=>p.series.forEach(x=>{x.file=map[x.file]||''}));histFresh=true;G.sname=f.name.replace(/\.json$/i,'');G.ssaved=s.saved||'';sel=0;drawAll();showSess();save();schedule();status('Session loaded: '+f.name)}
   catch(err){status('Not loaded: '+f.name+' is not a Plot session file',true)}});
 
 /* ---------- export ---------- */
@@ -750,7 +860,7 @@ function restore(){try{const s=JSON.parse(localStorage.getItem('plotdash-v1')||'
   const map={};for(const [k,v] of Object.entries(s.files||{}))map[k]=addFile(v.name,v.text,{...v,restoring:true},true);panels.forEach(p=>p.series.forEach(x=>{x.file=map[x.file]||''}));return true}catch(e){return false}}
 function newSession(){
   Object.assign(G,JSON.parse(JSON.stringify(G0)));files={};fileSeq=1;panels=[];sel=0;fitPanels();
-  drawAll();showSess();save();schedule();status('New session started. Load your data files in section 2.');
+  histFresh=true;drawAll();showSess();save();schedule();status('New session started. Load your data files in section 2.');
 }
 function sample(){
   let a='# T(K)  M(emu/g)  dM  chi_inv\n';for(let T=2;T<=300;T+=7){const M=T<120?2.4*Math.sqrt(Math.max(0,1-(T/120)**2))+0.35:30/(T-95);const d=0.03+0.02*Math.cos(T);a+=`${T} ${M.toFixed(4)} ${Math.abs(d).toFixed(4)} ${(1/M).toFixed(4)}\n`}

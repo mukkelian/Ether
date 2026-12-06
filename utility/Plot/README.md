@@ -39,6 +39,8 @@ The controls are on the left. Your figure is drawn on the right and updates as y
 - Plot any column against any other column, with **error bars** if you want them.
 - Put **several curves** in one graph, each with its own legend name.
 - Add **reference lines** (vertical or horizontal) at any x or y position, with their own line type, colour and label.
+- Add a **text label** to any curve, at a corner or any position inside the graph.
+- **Zoom** into any region, read the **cursor position**, **measure** Δx and Δy between two points, and **undo/redo** any change.
 - Change the **line type, point type, line width, point size and colour** of each curve.
 - Write axis labels in plain text or **LaTeX**, with **bold** and *italic* options.
 - Place each graph's **legend** exactly, with x and y values from 0 to 1.
@@ -188,6 +190,7 @@ Each curve in a graph is called a **series**.
 | **X scale / Y scale** | Multiply this curve's x or y values before plotting, for example to change units. The **offset** is set for the whole graph (see 6.2). |
 | **show** | Hides the curve without deleting it. |
 | **Duplicate** | Makes a copy of this curve. |
+| **Text label** | Optional text for this curve, shown inside the graph, e.g. `$T_N$ = 120 K` (LaTeX works). See 6.6. |
 | **✕** | Deletes this curve. |
 
 To add another curve to the same graph, click **+ Add series** below the curve boxes. **Reset panel** (next to it) clears all settings of the selected graph.
@@ -215,6 +218,37 @@ A reference line is a straight line across a graph, for example a vertical line 
 You can add as many reference lines as you like. They also work on log-scale axes, and they appear in all exports.
 
 ---
+
+### 6.6 Text labels for curves
+
+Each curve can have its own text in the graph, for example to name curves directly instead of using a legend, or to note a transition temperature.
+
+In the curve's box, under **Text label**:
+
+| Setting | What it does |
+|---|---|
+| **Text** | The text. Plain text or LaTeX, for example `$T_N$ = 120 K`. Leave it empty for no label. |
+| **Position** | Top left, top right, bottom left, bottom right, or **Custom (x, y)**. |
+| **x / y** | Exact position inside this graph, from 0 to 1 (0 = left/bottom, 1 = right/top). Typing a value switches to Custom. |
+| **Size (pt)** | Font size of the label. |
+| **Curve colour** | Ticked: the label has the curve's colour. Untick it, or pick a **Text colour**, for any other colour. |
+| **B / I** | Bold and italic. |
+
+Labels of several curves at the same corner are stacked one below the other. A hidden curve also hides its label. If a label shares a corner with the legend, move one of them.
+
+### 6.7 Zoom, cursor position and measuring
+
+- **Zoom:** drag a box over the part of a graph you want to see. **Double-click** the graph to go back to the full range. A zoom fills in the graph's **X min / X max / Y min / Y max**, so you can see or fine-tune the range, and the exported figure shows the same view.
+- **Cursor position:** move the pointer over a graph. The box at the bottom left of the figure area shows the graph and the pointer's **x** and **y**, for example `(c) x = −1.234 y = 0.567`. This also works on log-scale axes.
+- **Measure:** click **Measure** in the top bar, then click a first point and a second point in the same graph. Plot marks both points and shows **Δx** and **Δy**, for example the width of a band gap or the distance between two peaks. A third click starts a new measurement. Press **Esc** or click **Measure** again to stop. While Measure is on, dragging does not zoom. The measuring marks are never included in exports.
+- **Hover:** pointing at a data point also shows that point's exact values and the curve's name.
+
+### 6.8 Undo and redo
+
+- **Ctrl+Z** (Cmd+Z on a Mac) undoes the last change: a setting, a curve, a zoom or a reset. **Ctrl+Y** or **Ctrl+Shift+Z** redoes it. The **↶ Undo** and **↷ Redo** buttons in the top bar do the same.
+- Plot remembers up to 200 steps.
+- While the cursor is in a text box, Ctrl+Z undoes your typing in that box instead.
+- **New session** and **Load session** start a fresh history, because the data files of the earlier session are no longer loaded.
 
 ## 7. Step 4: Global style
 
@@ -353,7 +387,7 @@ Put maths between **dollar signs** `$ … $`. Text outside the dollars stays nor
 - If tick numbers look crowded, lower **Major ticks** or set **X step / Y step**.
 - To shift all curves of a graph, use the graph's **X offset / Y offset**.
 - Use **Duplicate** to quickly add a similar curve from another column or file.
-- **Fit to window** (top right) zooms the preview to your screen. Click again for real size (100%).
+- **Fit to window** (top right) scales the preview to your screen. Click again for real size (100%). Zooming, the cursor position and measuring work at any preview size.
 
 **Known limits**
 
