@@ -184,7 +184,7 @@ Each curve in a graph is called a **series**.
 | **Legend name** | The name in the legend. Leave empty for no legend entry. |
 | **Draw** | Line + points, line only, or points only. |
 | **hollow** | Empty (open) points instead of filled ones. |
-| **Colour** | Colour of the line, points and error bars. |
+| **Colour** | Colour of the line, points and error bars. Click the colour box to open the palette: a row of colour-blind-safe colours and a grid of standard colours. **More colours…** opens a gradient and a box for a hex code such as `#1a5fb4`. Custom colours you used recently appear in the palette too. It looks the same in every browser. |
 | **X scale / Y scale** | Multiply this curve's x or y values before plotting, for example to change units. The **offset** is set for the whole graph (see 6.2). |
 | **show** | Hides the curve without deleting it. |
 | **Duplicate** | Makes a copy of this curve. |
@@ -206,7 +206,7 @@ A reference line is a straight line across a graph, for example a vertical line 
 | **Position** | The x value (vertical line) or y value (horizontal line), in the units of the axis. |
 | **Line type** | Solid, dashed, dotted, dash-dot, long dash, long dash-dot. |
 | **Width (pt)** | Thickness of the line. |
-| **Colour** | Colour of the line and its label. |
+| **Colour** | Colour of the line and its label (same colour palette as for curves). |
 | **Label** | Optional text next to the line, for example `$T_c$` or `$E_F$`. LaTeX works here too. A vertical line's label is at the top; a horizontal line's label is at the right end. |
 | **show** | Hides the line without deleting it. |
 | **behind data** | Draws the line behind the curves (ticked) or on top of them. |
