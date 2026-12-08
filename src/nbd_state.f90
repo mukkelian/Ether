@@ -36,7 +36,7 @@
 	subroutine nbd_state(mode, green)
 	use init, only: dp, nspecies, total_species_to_include, &
 		total_ions_per_cell, no_of_nbd, total_ions, s, species, &
-		nbd_capacity, nn, x, y, z, abc, ions, root, species_to_include
+		nbd_capacity, nn, x, y, z, abc, ions, root, species_to_include, sc
 	implicit none
 
 	character(len=*), intent(in):: mode
@@ -49,7 +49,7 @@
 	character(len=len(species)), allocatable :: species_dummy(:)
 	character(len=len(species_to_include)), allocatable :: species_to_include_dummy(:)
 
-	integer :: i, j, k, l, m, total_nbd
+	integer :: i, j, k, l, m, total_nbd, sc_dummy(3)
 	real(dp) :: la(3), lb(3), lc(3), dims(3)
 	character(len(mode)) :: txt
 	logical :: file_present
@@ -97,9 +97,12 @@
 	call write_rarrays(txt, fname, total_ions_per_cell, y, 9, file_present); green = green.and.file_present
 	call write_rarrays(txt, fname, total_ions_per_cell, z, 10, file_present); green = green.and.file_present
 
+	! write supercell info
+	call write_rarrays(txt, fname, 3, real(sc, dp), 11, file_present); green = green.and.file_present
+
 	!write the dimensions of nn
 	dims = real((/no_of_nbd, total_ions, nbd_capacity/), dp)
-	call write_rarrays(txt, fname, 3, dims, 11, file_present); green = green.and.file_present
+	call write_rarrays(txt, fname, 3, dims, 12, file_present); green = green.and.file_present
 
 	!write nn
 	total_nbd = no_of_nbd*total_ions*(nbd_capacity+1)*2
@@ -116,7 +119,7 @@
 		end do
 	end do
 
-	call write_rarrays(txt, fname, total_nbd, nn_1d, 12, file_present); green = green.and.file_present
+	call write_rarrays(txt, fname, total_nbd, nn_1d, 13, file_present); green = green.and.file_present
 	deallocate(nn_1d)
 
 	if(root.and..not.green) write(6, *) '==> nbd_state: could not write ', fname
@@ -176,8 +179,13 @@
 	if(.not.file_present) return
 	if(any(z .ne. z_dummy)) return
 
+	! read supercell info
+	call write_rarrays(txt, fname, 3, sc_dummy, 11, file_present)
+	if(.not.file_present) return
+	if(any(sc .ne. int(sc_dummy))) return
+
 	!read the dimensions of nn
-	call write_rarrays(txt, fname, 3, dims, 11, file_present)
+	call write_rarrays(txt, fname, 3, dims, 12, file_present)
 	if(.not.file_present) return
 	if(nint(dims(1)) .ne. no_of_nbd) return
 	if(nint(dims(2)) .ne. total_ions) return
@@ -185,7 +193,7 @@
 	!read nn into a temporary array first; touch nn only if that succeeded
 	total_nbd = no_of_nbd*total_ions*(nint(dims(3))+1)*2
 	allocate(nn_1d(total_nbd))
-	call write_rarrays(txt, fname, total_nbd, nn_1d, 12, file_present)
+	call write_rarrays(txt, fname, total_nbd, nn_1d, 13, file_present)
 	if(.not.file_present) return
 
 	nbd_capacity = nint(dims(3))
