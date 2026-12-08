@@ -180,7 +180,7 @@
 	if(any(z .ne. z_dummy)) return
 
 	! read supercell info
-	call write_rarrays(txt, fname, 3, sc_dummy, 11, file_present)
+	call write_rarrays(txt, fname, 3, real(sc_dummy, dp), 11, file_present)
 	if(.not.file_present) return
 	if(any(sc .ne. int(sc_dummy))) return
 
