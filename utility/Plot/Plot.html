@@ -59,9 +59,12 @@ button.tg[aria-pressed=true]{background:var(--ink);color:var(--panel)}
 .picker{display:grid;gap:4px;margin-top:8px}
 .picker button{height:30px;font-family:"Times New Roman",serif;font-size:14px}
 .picker button[aria-current=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.picker button{cursor:grab}.picker button.dragging{opacity:.4}
+.picker button.dropping{outline:3px dashed var(--acc);outline-offset:2px;background:var(--card)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px;margin-top:10px}
 .card h4{margin:0;font:600 13px Inter;display:flex;justify-content:space-between;align-items:center;gap:6px}
 .card h4 span{display:flex;gap:4px}.card h4 button{height:26px;font-size:12px}
+.card h4 select{height:26px;font-size:12px;width:auto;padding:0 4px}
 .sub5{margin:16px 0 0;padding-top:10px;border-top:1px solid var(--line);font:600 13px Inter;display:flex;justify-content:space-between;align-items:center;gap:6px}
 .sub5 span{display:flex;gap:4px}
 .tlrow{grid-template-columns:auto minmax(0,1fr) auto;align-items:end}.tg2{display:flex;gap:4px}.sub5 button{height:26px;font-size:12px}
@@ -598,11 +601,25 @@ function drawFiles(){
 }
 function drawPicker(){fitPanels();const n=G.rows*G.cols,pk=$('#picker');
   pk.style.gridTemplateColumns=`repeat(${Math.min(G.cols,13)},minmax(0,1fr))`;
-  pk.innerHTML=Array.from({length:n},(_,i)=>`<button data-act="pick" data-i="${i}" aria-current="${i===sel}">(${String.fromCharCode(97+i)})</button>`).join('')}
+  pk.innerHTML=Array.from({length:n},(_,i)=>`<button data-act="pick" data-i="${i}" draggable="true" aria-current="${i===sel}" title="Click to edit. Drag onto another button to swap the two graphs.">(${String.fromCharCode(97+i)})</button>`).join('')}
+/* ---------- swap two graphs (drag a button onto another, or use "Swap with") ---------- */
+function swapPanels(i,j){const n=G.rows*G.cols;if(i===j||i<0||j<0||i>=n||j>=n)return;
+  [panels[i],panels[j]]=[panels[j],panels[i]];sel=j;
+  if(typeof measuring!=='undefined'){mA=mB=null}
+  drawPicker();drawEditor();schedule();status(`Swapped (${String.fromCharCode(97+i)}) ↔ (${String.fromCharCode(97+j)})`)}
+{let dragFrom=-1;const pk=$('#picker'),clear=()=>pk.querySelectorAll('.dropping,.dragging').forEach(b=>b.classList.remove('dropping','dragging'));
+ pk.addEventListener('dragstart',e=>{const b=e.target.closest('[data-i]');if(!b)return;dragFrom=+b.dataset.i;b.classList.add('dragging');
+   e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',String(dragFrom))}catch(err){}});
+ pk.addEventListener('dragover',e=>{const b=e.target.closest('[data-i]');if(!b||dragFrom<0)return;e.preventDefault();e.dataTransfer.dropEffect='move';
+   pk.querySelectorAll('.dropping').forEach(x=>{if(x!==b)x.classList.remove('dropping')});if(+b.dataset.i!==dragFrom)b.classList.add('dropping')});
+ pk.addEventListener('dragleave',e=>{const b=e.target.closest('[data-i]');if(b&&!b.contains(e.relatedTarget))b.classList.remove('dropping')});
+ pk.addEventListener('drop',e=>{const b=e.target.closest('[data-i]');e.preventDefault();const from=dragFrom;dragFrom=-1;clear();if(b&&from>=0)swapPanels(from,+b.dataset.i)});
+ pk.addEventListener('dragend',()=>{dragFrom=-1;clear()});}
 function drawEditor(){
   const p=panels[sel],fopts=Object.keys(files).map(id=>[id,fTag(files[id])]);
   const tg=(k,ch,on)=>`<button class="tg" data-tog="P.${k}" aria-pressed="${!!on}" title="${ch==='B'?'Bold':'Italic'}">${ch==='B'?'<b>B</b>':'<i>I</i>'}</button>`;
-  let h=`<div class="card"><h4>Panel (${String.fromCharCode(97+sel)}) axes<span><button data-act="copyStyle" title="Copy this panel's axis styling to all panels">Style → all</button></span></h4>
+  const nP=G.rows*G.cols,swapOpts=Array.from({length:nP},(_,j)=>j).filter(j=>j!==sel).map(j=>`<option value="${j}">(${String.fromCharCode(97+j)})</option>`).join('');
+  let h=`<div class="card"><h4>Panel (${String.fromCharCode(97+sel)}) axes<span>${nP>1?`<select id="swapSel" aria-label="Swap this graph with another" title="Swap this graph with another graph"><option value="">Swap with…</option>${swapOpts}</select>`:''}<button data-act="copyStyle" title="Copy this panel's axis styling to all panels">Style → all</button></span></h4>
   <div class="lbl" style="margin-top:8px"><label class="f">X label<input type="text" data-k="P.xl" value="${esc(p.xl)}"></label>${tg('xb','B',p.xb)}${tg('xi','I',p.xi)}</div>
   <div class="lbl" style="margin-top:8px"><label class="f">Y label<input type="text" data-k="P.yl" value="${esc(p.yl)}"></label>${tg('yb','B',p.yb)}${tg('yi','I',p.yi)}</div>
   <div class="row" style="--n:4"><label class="f">X label pt<input type="number" min="4" data-k="P.xls" value="${p.xls}"></label><label class="f">Y label pt<input type="number" min="4" data-k="P.yls" value="${p.yls}"></label>
@@ -740,6 +757,7 @@ $('#ndlg').addEventListener('keydown',e=>{if(e.key==='Escape')$('#ndlg').hidden=
 $('#sdname').addEventListener('keydown',e=>{if(e.key==='Enter')sdSave();if(e.key==='Escape'){$('#sdlg').hidden=true;status('Save cancelled')}});
 document.addEventListener('input',e=>{const el=e.target;if(el.dataset.k&&el.tagName==='INPUT'&&el.type!=='checkbox')setVal(el)});
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset.k&&(el.tagName==='SELECT'||el.type==='checkbox'))setVal(el)});
+$('#editor').addEventListener('change',e=>{if(e.target.id==='swapSel'&&e.target.value!=='')swapPanels(sel,+e.target.value)});
 $('#gridtxt').addEventListener('change',e=>{const m=e.target.value.trim().match(/^(\d+)\s*[x×*,]\s*(\d+)$/i);
   if(!m||m[1]*m[2]<1||m[1]*m[2]>26){status('Use rows x cols, e.g. 2x4 (max 26 panels)',true);return}
   G.rows=+m[1];G.cols=+m[2];fitPanels();drawAll();schedule()});
