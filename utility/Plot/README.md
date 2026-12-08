@@ -137,6 +137,10 @@ If you load two or more files with the **same name** (for example `DOS.dat` from
 
 In section **3 · Panels** there is one button for each graph, (a), (b), (c) …, arranged like your figure. The **red** button is the graph you are editing now. Click another button to edit that graph.
 
+**To swap two graphs,** drag one button onto another. For example, dragging **(a)** onto **(d)** puts the graph from (a) into position (d) and the graph from (d) into position (a). Everything moves with the graph: curves, labels, axis ranges, legend, text labels and reference lines. The letters stay with the positions, so the top-left graph is always (a). The button under the pointer is outlined while you drag.
+
+Without dragging (touchpad, touch screen or keyboard): select a graph, then choose a graph in **Swap with…** at the top of its settings box. **Ctrl+Z** undoes a swap.
+
 ### 6.2 Axis labels, ranges and legend
 
 | Setting | What it does |
