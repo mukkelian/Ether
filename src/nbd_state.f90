@@ -25,8 +25,9 @@
 !	Lines of 'nbd.state':
 !	 1-3 : lattice vectors la, lb, lc      4 : s           5 : species
 !	   6 : ions (as real)                  7 : species_to_include
-!	8-10 : x, y, z                        11 : no_of_nbd, total_ions, nbd_capacity
-!	  12 : nn (flattened, as real)
+!	8-10 : x, y, z                        11 : supercell info
+!	12 : no_of_nbd, total_ions, nbd_capacity
+!	13 : nn (flattened, as real)
 !
 !	'w' : only root writes. green = .True. if every array was stored.
 !	'r' : every rank reads. green = .True. only if all stored arrays match the
@@ -49,8 +50,8 @@
 	character(len=len(species)), allocatable :: species_dummy(:)
 	character(len=len(species_to_include)), allocatable :: species_to_include_dummy(:)
 
-	integer :: i, j, k, l, m, total_nbd, sc_dummy(3)
-	real(dp) :: la(3), lb(3), lc(3), dims(3)
+	integer :: i, j, k, l, m, total_nbd
+	real(dp) :: la(3), lb(3), lc(3), dims(3), sc_dummy(3)
 	character(len(mode)) :: txt
 	logical :: file_present
 
@@ -180,7 +181,7 @@
 	if(any(z .ne. z_dummy)) return
 
 	! read supercell info
-	call write_rarrays(txt, fname, 3, real(sc_dummy, dp), 11, file_present)
+	call write_rarrays(txt, fname, 3, sc_dummy, 11, file_present)
 	if(.not.file_present) return
 	if(any(sc .ne. int(sc_dummy))) return
 
