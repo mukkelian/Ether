@@ -60,7 +60,7 @@ $in.ether$ file contains the necessary input information based on which `ETHER` 
 | NBDFC | Neighbourhood finding criteria | 10⁻⁵ |
 | NBDC | Neighbourhood capacity of an ion. <br> _NBDC_ defines the maximum numbers of neighbours around any magnetic ions| 20 |
 | PT |  Parallel Tempering <br> (logic, exchange_interval) | `.FALSE.` 11 |
-| CB | Choice of STG lists in Checkerboard fashion. <br> Type: logical | `.FALSE.` |
+| SUSL | Staggered magnetisation calculation using sub-lattices <br> Type: logical | `.FALSE.` |
 | Random_Algo | Choice of Random number generator algorithms. <br> (Random_Algo = mt19937/xoshiro256) | mt19937 |
 | Scaled | Scaled the spins from classical (S) to qauntum level √S(S + 1)<br> Note: _Works only when MODEL parameter set ot 'xyz', i.e. 'MODEL = xyz'_<br> <br> _see:_ [arXiv:2602.16501](https://doi.org/10.48550/arXiv.2602.16501 "Click to Read") <br> Type: logical |`.FALSE.`|
 | TB2J | Logic to allow ETHER to read TB2J (_see:_ [TB2J’s documentation!](https://tb2j.readthedocs.io/en/stable/index.html "Click to Read"))  output file 'exchange.out' (must be present in the working directory) to extract the interactios (J_iso, J_ani, DMI) for the ion pairs with bond length ≤ maxbond. <br><br> _Note: Currently Hamiltonian part containing J_iso, J_ani, and DMI are considered directly from TB2J documentation. ALong with these, one can also add Hamiltonian terms such as SIA and Zeemans terms by providing the details into the input files._ <br> <br>Note: For scaled case [scaled = .True.], the $J$ or other parameters are first unnormalised  <br> e.g. $J_{ij}$ (same for $D_{ij}$ or $J^{ani}_{ij}$ or $J^{'}_{ij}$) $\rightarrow$ $J_{ij}/(\|S_i\|\|S_j\|)$ = $J_{ij} (unnormalised)$ <br> and then again normalised by multiplying these with scaled spin pairs <br> e.g. $J_{ij} (unnormalised) \rightarrow J_{ij}\sqrt{S_i(S_i + 1)}\sqrt{S_j(S_j + 1)}$ <br> _(User must provide the SPIN tag along with spin values)_ <br> (logic, maxbond) | `.FALSE.` 0 |
@@ -98,6 +98,20 @@ Sum over all ordered pairs (each bond appears twice, as $(i,j)$ and $(j,i)$):
 $$
 E_{tot} = -\sum_i K_i \left(\vec{S}_i \cdot \vec{e}_i\right)^2 - \sum_i \sum_{j} \left[ J_{ij} \vec{S}_i \cdot \vec{S}_j + \vec{S}_i \mathbf{J}^{ani}_{ij} \vec{S}_j + \vec{D}_{ij} \cdot \left( \vec{S}_i \times \vec{S}_j \right) \right]
 $$
+
+## Newly added tags
+
+## Staggered magnetisation using sub-lattice [Tag: SUSL (logical)]
+
+Each magnetic ion of the conventional cell defines a sublattice α (p sublattices, N_α ions each). The order parameter Φ combines all sublattice magnetisations without assuming a sign pattern, so it detects ferro-, ferri- and antiferromagnetic order alike. Here moments are kept in physical units (not normalised).
+
+$$\mathbf m_\alpha = \frac{1}{N_\alpha}\sum_{i\in\alpha}\mathbf S_i$$
+
+$$|\boldsymbol\Phi| = \sqrt{\frac{1}{p}\sum_{\alpha=1}^{p}|\mathbf m_\alpha|^2},\qquad
+|\boldsymbol\Phi|^2 = \frac{1}{p}\sum_{\alpha=1}^{p}|\mathbf m_\alpha|^2,\qquad
+|\boldsymbol\Phi|^4 = \big(|\boldsymbol\Phi|^2\big)^2$$
+
+$$U_L = 1 - \frac{\langle|\boldsymbol\Phi|^4\rangle}{3\,\langle|\boldsymbol\Phi|^2\rangle^2}$$
 
 ## Newly added Utility
 
