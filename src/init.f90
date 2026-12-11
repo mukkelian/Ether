@@ -31,7 +31,7 @@
 		fromx, fromy, fromz, tox, toy, toz, total_calculations, itemp, &
 		spin_file_ID, gss_ID, &
 		seed_value, exchange_interval, total_info = 8, nbd_capacity, &
-		spiral_capacity, spiral_count
+		spiral_capacity, spiral_count, sl
 
 	integer, allocatable, dimension(:) :: ions, tions, bblx, bbly, bblz, &
 		seed, included_species_ID, total_temperatures
@@ -70,7 +70,7 @@
 		err_spiral_state_chi_T, s_U_spiral_state_T, err_U_spiral_state_T, &
 		e_spiral_state_avg, e_U_spiral_state, e_spiral_state_chi, ScaledSpin
 
-	real(dp), allocatable, dimension(:,:) :: sia_vec, mm_vector, ion
+	real(dp), allocatable, dimension(:,:) :: sia_vec, mm_vector, ion, susl
 
 	real(dp), allocatable, dimension(:,:,:) :: mm_vector_avg_T
 
@@ -91,7 +91,7 @@
 
 	logical :: staggered, angle, Zeeman, SIA, para, ovrr, &
 		PTalgo, temp_ex, beta_file, initiate_spin_files, scaled, home, TB2J, &
-		J_iso, J_prime, J_ani, DMI, wss, am, J_exchange_present
+		J_iso, J_prime, J_ani, DMI, wss, am, J_exchange_present, stg_usl
 
 !	For MPI's
 	integer :: rank, size, ierr, total_observables, status(MPI_STATUS_SIZE), nprocs
@@ -100,6 +100,6 @@
 
 	real(dp), allocatable, dimension(:) :: temp_assigned
 
-	logical :: completed, Ising, XYZ, Checkerboard, ssp, root
+	logical :: completed, Ising, XYZ, ssp, root
 	
 	end module init

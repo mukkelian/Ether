@@ -38,7 +38,7 @@
 		m_head(4) ='4 Δ|M|'; m_head(5) ='5 Δχ'
 		m_head(6) ='6 U(|M|)'; m_head(7) ='7 ΔU(|M|)'
 		
-	        e_head(1) ='# 1 Temp.'
+		e_head(1) ='# 1 Temp.'
 		e_head(2) ='2 E'
 		e_head(4) ='4 ΔE'
 		e_head(6) ='6 U(E)'; e_head(7) ='7 ΔU(E)'
@@ -51,13 +51,14 @@
 		ss_head(6) ='6 U(|ψ|)'; ss_head(7) ='7 ΔU(|ψ|)'
 		end if
 
-        	if(para)then
-        		e_head(3)='3 Cv' ; e_head(5) ='5 ΔCv'
+		if(para)then
+			e_head(3)='3 Cv' ; e_head(5) ='5 ΔCv'
 		else
-                	e_head(3)='3 Cv/kB' ; e_head(5) ='5 Δ(Cv/kB)'
-        	end if
+			e_head(3)='3 Cv/kB' ; e_head(5) ='5 Δ(Cv/kB)'
+		end if
 
-		write(20001,103) (m_head(i), i = 1, 7) 
+		if(staggered.or.stg_usl) write(20001,*) '# [Calculated from staggered magnetisation]' 
+		write(20001,103) (m_head(i), i = 1, 7)
 		write(20002,104) (e_head(i), i = 1, 8)
 		if(ssp.and..not.ISING) write(20004,103) (ss_head(i), i = 1, 7)
 

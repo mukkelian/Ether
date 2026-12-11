@@ -126,8 +126,6 @@
 		    read(value, *) nbd_finding_criteria
         case("pt")
 		    read(value, *) PTalgo, exchange_interval
-        case("cb")
-		    read(value, *) Checkerboard
         case("ss_dis")
 		    read(value, *) ss_dis
         case("ss_lat")
@@ -155,6 +153,8 @@
 			read(value, *) wss
 		case("am")	! To strat from adapted mesh (requires grid.out file)
 			read(value, *) am
+		case("susl")	! To calculate staggered magnetisation using sub-lattice
+			read(value, *) stg_usl
 
 		case default
 			call terminate("Found unknown/missing information: "//trim(adjustl(text)))

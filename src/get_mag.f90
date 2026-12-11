@@ -24,8 +24,9 @@
 		implicit none
 
 		real(dp), intent(in) :: beta_value
-		real(dp) :: mag_value, U_mag, chi, mag_per_site
-		
+		real(dp) :: mag_value, U_mag, chi, mag_per_site, &
+			susl_val(lattice_per_unit_cell)
+		integer :: i
 		character(len=*), intent(in) :: observable_case
 		character(len=200) :: remark
 		
@@ -33,8 +34,17 @@
 
 		case('mag')
 
-			mag_value =  sqrt(dot_product(net_mag, net_mag))
-			mag_per_site = mag_value/total_ions
+			if(stg_usl) then
+				call get_susl(susl)
+				do i = 1, lattice_per_unit_cell
+					susl_val(i) = sum(susl(1:3, i)*susl(1:3, i))
+				end do
+				mag_per_site = sqrt(sum(susl_val)/lattice_per_unit_cell)
+			end if
+
+			if(.not.stg_usl) mag_per_site = &
+							sqrt(dot_product(net_mag, net_mag))/total_ions
+
 			mag_avg = mag_avg + mag_per_site
 			mag2_avg = mag2_avg + mag_per_site**2
 			mag4_avg = mag4_avg + mag_per_site**4

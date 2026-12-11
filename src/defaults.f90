@@ -47,7 +47,6 @@
 	ovrr_para = 0.0
 	PTalgo = .FALSE.
 	exchange_interval = 11
-	Checkerboard = .FALSE.
 	ss_latency = 2
 	ssp = .FALSE.
 	ss_direc = (/0, 0, 1/)
@@ -64,4 +63,5 @@
 	DMI = .FALSE.
 	wss = .FALSE.
 	am = .FALSE.
+	stg_usl = .FALSE.
 	end subroutine defaults

@@ -111,7 +111,7 @@
 
 	if(allocated(stgg_ion)) deallocate(stgg_ion)
 	allocate(stgg_ion(product(sc)*lattice_per_unit_cell))
-
+	stgg_ion = 1.0_dp
 	do k = fromz, toz
 		do j = fromy, toy
 			do i = fromx, tox
@@ -124,7 +124,7 @@
 					+ abc(2, 1:3)*(j - 1) + abc(3, 1:3)*(k - 1) &
 					+ ar(l, 6:8)
 
-		if(Checkerboard) stgg_ion(s_count) = (-1)**(i+j+k+l)
+		if(stg_usl) stgg_ion(s_count) = l
 
 				end do
 			end do
@@ -136,8 +136,14 @@
 	! total no. of lattice points
 	total_ions = s_count	! in super cell
 
+	! Staggered using sub-lattices
+	if(stg_usl) then
+		if(allocated(susl)) deallocate(susl)
+		allocate(susl(3, lattice_per_unit_cell))
+	end if
+
 	! STAGGERED INFO
-	call get_staggered_info(total_ions)
+	if(staggered) call get_staggered_info(total_ions)
 
 	allocate(tions(0:nspecies))
 	tions = 0	! total ions in simulation box w.r.t. species

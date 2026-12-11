@@ -49,7 +49,7 @@
                 write(10008, 302) trim(lbl)
 	end if
 
-        if(staggered) then
+        if(staggered.or.stg_usl) then
         	write(10008,*) 'set ylabel "Staggered Magnetization (M)"'
         else
         	write(10008,*) 'set ylabel "Magnetization (M)"'
@@ -65,7 +65,7 @@
                 write(10008, 302) lbl
         end if
 	
-        if(staggered) then
+        if(staggered.or.stg_usl) then
         	write(10008,*) 'set ylabel "Staggered Susceptibility (χ)"'
         else
         	write(10008,*) 'set ylabel "Susceptibility (χ)"'

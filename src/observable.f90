@@ -34,9 +34,9 @@
 			eng = 0.0_dp; net_mag = 0.0_dp
 
 			call get_tot_energy(eng)
-			call get_tot_magnetisation(net_mag)
+			if(.not.stg_usl) call get_tot_magnetisation(net_mag)
 
-	        	call get_eng(beta_value, 'eng')
+			call get_eng(beta_value, 'eng')
 			call get_mag(beta_value, 'mag')
 			if(ssp) call get_spiral_state(beta_value, 'spiral_state')
 

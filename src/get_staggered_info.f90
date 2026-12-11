@@ -32,8 +32,6 @@
 	
 	character(len=3) :: atom, ab, out
 
-	if(Checkerboard) goto 11
-
 	if(allocated(stgg_ion)) deallocate(stgg_ion)
 	 
 	allocate(stgg_ion(tot_ions), stg_IDs(nspecies))
@@ -86,26 +84,17 @@
 11	continue
 
 	if (root) then
+	if(staggered) then
+		write(6, *) '	STG list: '
 		write(6, *) ''
-		write(6, *) '    :::::::::::::::::::::::::: &
-        	                        STG list ::::::::::::::::::::::::'
+		write(6, *) "    (From 'staggered' file)"
 		write(6, *) ''
-                if (.not.Checkerboard) then
-        	        if(staggered) write(6, *) "    (From 'staggered' file)"
-        	        if(.not.staggered) write(6, *) '    (DEFAULT values)'
-        	        write(6, *) ''
-		        do i = 1, nspecies
-			        write(6, "(9x,f7.1,4x,'-->',4x,A3)") &
-				stg_IDs(i), species(i) 
-		        end do
-                else
-                        write(6, *) '     +------------------------------------------------+'
-                        write(6, *) '     |NOTE: STG list are taken as Checkerboard fashion|'
-                        write(6, *) '     +------------------------------------------------+'
-                        write(6, *) ''
-                        write(6, *) '     for n-th ion, stg = (-1)^n'
-                end if
-                write(6, *) ''
+		do i = 1, nspecies
+			write(6, "(9x,f7.1,4x,'-->',4x,A3)") &
+			stg_IDs(i), species(i) 
+		end do
+		write(6, *) ''
+	end if
 	end if
 
 	end subroutine get_staggered_info
