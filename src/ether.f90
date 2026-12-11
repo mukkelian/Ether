@@ -266,6 +266,7 @@
 		if(wss) call system('mv *spK* spins')
 		call system('mv *network.xsf *.dat data')
 		call system('mv graph* data')
+		call system('rm -rf ETHER.obs ETHER.spn')
 
 		write(6, *) ''
 		write(6, *) ''
